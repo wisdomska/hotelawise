@@ -234,6 +234,8 @@ export function PaymentModal({
     note: '',
     item: '',
     qty: '1',
+    // Items: has the guest paid for them now? Unpaid ones only raise the balance (D-96).
+    paid: 'later' as 'now' | 'later',
   });
   // Items from the Extras page (D-88); "other" is anything not stocked there.
   // "Paying for" lists the bill and each Extras category; Item then lists that category's items.
@@ -260,13 +262,17 @@ export function PaymentModal({
     setErrors({ ...errors, [k]: '' });
   };
   const qty = Math.max(0, Math.floor(Number(f.qty) || 0));
+  const owed = extras && f.paid === 'later';
+  const cost = picked ? ` · ${formatGhs(picked.price * qty)}` : '';
   return (
     <ModalFrame
-      title={checkIn ? 'Take payment to check in' : 'Record a payment'}
+      title={checkIn ? 'Take payment to check in' : owed ? 'Add to the bill' : 'Record a payment'}
       sub={`${b.ref} · ${b.guest} · balance ${formatGhs(bal)}`}
       confirm={
         extras
-          ? `Add and record payment${picked ? ` · ${formatGhs(picked.price * qty)}` : ''}`
+          ? owed
+            ? `Add to bill${cost}`
+            : `Add and record payment${cost}`
           : checkIn
             ? 'Confirm payment and check in'
             : 'Record payment'
@@ -284,6 +290,7 @@ export function PaymentModal({
             itemId: picked?.id,
             qty: f.qty,
             checkIn: checkIn && !extras,
+            paidNow: !owed,
           }),
         )
       }
@@ -338,15 +345,28 @@ export function PaymentModal({
         {!picked && (
           <TextField label="Amount (GHS)" value={f.amount} onChange={set('amount')} numeric placeholder="e.g. 300" err={errors.amount} />
         )}
-        <SelectField label="Method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
-        {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
+        {extras && (
+          <SelectField
+            label="Has the guest paid for it?"
+            value={f.paid}
+            onChange={(v) => setF((x) => ({ ...x, paid: v as 'now' | 'later' }))}
+            options={[
+              { value: 'later', label: 'Not yet: add it to the bill' },
+              { value: 'now', label: 'Yes: they paid now' },
+            ]}
+          />
+        )}
+        {!owed && <SelectField label="Method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />}
+        {!owed && f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
       </FieldGrid>
       <Note>
-        {picked
-          ? `${qty} × ${picked.name} = ${formatGhs(picked.price * qty)}. Added to the bill, paid at once and taken out of Extras stock.`
-          : extras
-            ? 'The items are added to the bill and paid at once. It shows in the daily cash-up under your name.'
-            : 'It shows in the daily cash-up under your name.'}
+        {owed
+          ? `${picked ? `${qty} × ${picked.name} = ${formatGhs(picked.price * qty)}. ` : ''}Goes on the bill as owed, so the balance rises and the guest pays it before check-out. No money is recorded.${picked ? ' Taken out of Extras stock.' : ''}`
+          : picked
+            ? `${qty} × ${picked.name} = ${formatGhs(picked.price * qty)}. Added to the bill, recorded as paid and taken out of Extras stock.`
+            : extras
+              ? 'Added to the bill and recorded as paid. It shows in the daily cash-up under your name.'
+              : 'Only record money you have received. It shows in the daily cash-up under your name.'}
       </Note>
     </ModalFrame>
   );

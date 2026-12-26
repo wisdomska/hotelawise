@@ -413,6 +413,8 @@ export async function recordBookingPayment(
     extras?: boolean;
     /** An item from Extras: priced and taken out of stock here (D-88). */
     item?: { id: string; qty: number };
+    /** Items only: false adds them to the bill without recording money received (D-96). */
+    paidNow?: boolean;
   },
   now = new Date(),
 ) {
@@ -420,7 +422,8 @@ export async function recordBookingPayment(
     const b = await lockByRef(tx, input.ref);
     if (['cancelled', 'no_show'].includes(b.status)) throw new BookingStateError('This booking is cancelled. Make a new one instead.');
     if (input.extras) {
-      // Drinks, water and the like: added to the bill and paid in the same step (D-86).
+      // Drinks, water and the like: added to the bill, and paid in the same step only when the
+      // guest actually paid (D-86, D-96). Unpaid items raise the balance due.
       if (!['confirmed', 'checked_in', 'checked_out'].includes(b.status))
         throw new BookingStateError('Items can be added to confirmed, checked-in or checked-out stays.');
       let what = input.note?.trim() ?? '';
@@ -462,6 +465,13 @@ export async function recordBookingPayment(
       });
       b.totalPesewas += input.amount;
       b.subtotalPesewas += input.amount;
+      if (input.paidNow === false) {
+        await tx
+          .update(s.bookings)
+          .set({ paymentStatus: b.paidPesewas <= 0 ? 'unpaid' : b.paidPesewas >= b.totalPesewas ? 'paid' : 'deposit' })
+          .where(eq(s.bookings.id, b.id));
+        return { guest: b.guest, amount: input.amount, charged: true as const };
+      }
     } else if (input.amount <= 0) throw new BookingStateError('Enter an amount above 0.');
     const balance = b.totalPesewas - b.paidPesewas;
     if (input.amount > balance) throw new BookingStateError(`That's more than the balance of ${formatGhs(balance)}.`);
@@ -488,7 +498,7 @@ export async function recordBookingPayment(
       before: { paid: formatGhs(b.paidPesewas) },
       after: { paid: formatGhs(paid), method: METHOD[input.method] },
     });
-    return { guest: b.guest, amount: input.amount };
+    return { guest: b.guest, amount: input.amount, charged: false as const };
   });
 }
 

@@ -150,16 +150,19 @@ export async function recordPaymentAction(raw: {
   qty?: string;
   /** "Create and check in" without money on the form: check in once this payment clears the bill (D-92). */
   checkIn?: boolean;
+  /** Items only: false puts them on the bill as owed, with no money recorded (D-96). */
+  paidNow?: boolean;
 }) {
   const r = ref.parse(raw.ref);
   const m = method.parse(raw.method);
   const extras = raw.extras === true;
+  const paidNow = !(extras && raw.paidNow === false);
   const item = extras && raw.itemId ? { id: z.string().uuid().parse(raw.itemId), qty: Math.floor(Number(raw.qty) || 0) } : undefined;
   if (item && !(item.qty >= 1)) return { ok: false as const, error: 'Enter how many they bought.', fields: { qty: 'Enter how many.' } };
   const amount = item ? 0 : cedis(raw.amount);
   if (!item && !(amount > 0))
     return { ok: false as const, error: 'Enter an amount above 0.', fields: { amount: 'Enter an amount above 0.' } };
-  if (m !== 'cash' && raw.txn.trim().length < 4)
+  if (paidNow && m !== 'cash' && raw.txn.trim().length < 4)
     return { ok: false as const, error: 'Enter the transaction ID.', fields: { txn: 'Enter the transaction ID.' } };
   const note = String(raw.note ?? '')
     .trim()
@@ -169,14 +172,15 @@ export async function recordPaymentAction(raw: {
   return act(
     'bookings.payment.desk',
     async (tx, who) => {
-      let paid: { amount: number };
+      let paid: { amount: number; charged: boolean };
       try {
-        paid = await recordBookingPayment(tx, who, { ref: r, amount, method: m, txn: raw.txn.trim(), note, extras, item });
+        paid = await recordBookingPayment(tx, who, { ref: r, amount, method: m, txn: raw.txn.trim(), note, extras, item, paidNow });
       } catch (e) {
         if (e instanceof Error && /balance|above 0/.test(e.message)) throw new AdminError(e.message, { amount: e.message });
         if (e instanceof Error && /stock|left/.test(e.message)) throw new AdminError(e.message, { qty: e.message });
         throw e;
       }
+      if (paid.charged) return done('Added to the bill.', `${formatGhs(paid.amount)}${note ? ` · ${note}` : ''}. Still to be paid.`);
       const line = `${formatGhs(paid.amount)} · ${METHOD[m]}${note ? ` · ${note}` : ''}`;
       if (raw.checkIn && !extras) {
         await requirePermission('bookings.checkin');

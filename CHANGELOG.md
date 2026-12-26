@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Add to bill: items the guest hasn’t paid for go on the bill as owed instead of being recorded as paid; items list A to Z (D-96).
 - New desk bookings start as “Not paid yet” and are never saved as paid unless a payment method is chosen; Record a payment picks an Extras category, then an item in it (D-95).
 - Refunds now come off revenue on the dashboard, in Reports and in the day’s cash-up (D-94).
 - Extras: upload items from a CSV or Excel file, with a preview of what’s new and what changes, alongside adding them one by one (D-93).

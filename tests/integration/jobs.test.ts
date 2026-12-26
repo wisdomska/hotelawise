@@ -351,3 +351,27 @@ describe('refunds come off revenue (D-94)', () => {
     expect(cash.find((x) => x.method === 'Refunds')).toMatchObject({ channel: 'Desk', amount: -2000 });
   });
 });
+
+describe('unpaid items go on the bill, not in the till (D-96)', () => {
+  it('adds a GHS 50 item as owed and only lets the paid room money be refunded', async () => {
+    const { issueRefund } = await import('@/server/admin/refunds');
+    const at = new Date('2027-10-04T10:00:00Z');
+    const { ref } = await book('101', '2027-10-04');
+    const b = await bookingDetail(h.db, ref);
+    await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'cash', txn: '' }, at);
+    await checkInBooking(h.db, desk, ref, at);
+    await recordBookingPayment(
+      h.db,
+      desk,
+      { ref, amount: 5000, method: 'cash', txn: '', note: 'Club beer x5', extras: true, paidNow: false },
+      at,
+    );
+    const after = await bookingDetail(h.db, ref);
+    expect(after).toMatchObject({ total: b!.total + 5000, paid: b!.total });
+    const [row] = await h.db.select({ id: s.bookings.id }).from(s.bookings).where(eq(s.bookings.ref, ref));
+    await expect(
+      issueRefund(h.db, desk, { target: { bookingId: row!.id }, label: ref, amount: b!.total + 5000, reason: 'Test' }),
+    ).rejects.toThrow('up to');
+    await expect(checkOutBooking(h.db, desk, ref, at)).rejects.toThrow('still due');
+  });
+});

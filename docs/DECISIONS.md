@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-96 Items go on the bill unpaid unless the guest pays now
+
+Adding drinks or other items used to add them to the bill and record them as paid in one step, so the system counted money that was never received and let it be refunded. Now "Add to bill" (and the item categories on Record a payment) asks "Has the guest paid for it?", starting on "Not yet: add it to the bill". Unpaid items only raise the bill: no payment is recorded, the balance due goes up, check-out waits until it's paid, and refunds stay capped at money actually received. "Yes: they paid now" records the payment with its method as before. Add to bill is available on any confirmed, checked-in or checked-out stay, not only when the bill is settled. The item list is A to Z within each category. Refunds keep working as an allowance: the bill's balance doesn't change, and revenue is what was paid less what was refunded (D-94).
+
 ## D-95 New bookings start unpaid; Paying for by Extras category
 
 The desk New booking form starts on "Not paid yet". Before, it started on Cash, and staff without the desk-payment permission saw only "Not paid yet" in the list while the form still sent Cash, so the booking was saved as paid in cash. The server now also refuses to mark a new booking paid for anyone without that permission. On Record a payment, "Paying for" lists the room bill and each Extras category that has items (Drinks, Toiletries, Other), and Item lists only that category's items, plus "Something else".

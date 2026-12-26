@@ -62,9 +62,9 @@ export function useBookingActions() {
             }
           : { label: 'Record payment', icon: 'cash', iconOnly: !inDrawer, on: () => openModal(<PaymentModal b={b} />) },
       );
-    // Bill settled: drinks, water and other items are added and paid in one go (D-86).
-    if (due <= 0 && ['confirmed', 'checked_in', 'checked_out'].includes(b.status) && can('bookings.payment.desk'))
-      a.push({ label: 'Drinks & items', icon: 'cash', iconOnly: !inDrawer, on: () => openModal(<PaymentModal b={b} start="extras" />) });
+    // Drinks, water and other items go on the bill; they're only marked paid when the guest pays (D-96).
+    if (['confirmed', 'checked_in', 'checked_out'].includes(b.status) && can('bookings.payment.desk'))
+      a.push({ label: 'Add to bill', icon: 'plus', iconOnly: !inDrawer, on: () => openModal(<PaymentModal b={b} start="extras" />) });
     if (!inDrawer) a.push({ label: 'Open details', icon: 'eye', iconOnly: true, on: () => openDrawer({ kind: 'booking', ref: b.ref }) });
     if (inDrawer) {
       if (['checked_in', 'confirmed'].includes(b.status) && can('bookings.edit'))
