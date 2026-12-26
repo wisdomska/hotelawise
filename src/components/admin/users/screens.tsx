@@ -8,6 +8,7 @@ import {
   inviteAction,
   removeUserAction,
   resetPasswordAction,
+  saveStaffTypesAction,
   setActiveAction,
   setGrantAction,
 } from '@/app/admin/(app)/users/actions';
@@ -26,7 +27,7 @@ import { useAction } from '../use-action';
 
 /* ── shared bits ── */
 
-const ROLE_OPTS = ['Staff · Front desk', 'Staff · Events', 'Staff · Night desk', 'Staff', 'Super Admin'];
+const roleOpts = (types: string[]) => [...types, 'Super Admin'];
 const PERMS: [Grant, string][] = [
   ['content', 'Content'],
   ['reports', 'Reports'],
@@ -148,9 +149,9 @@ export type TeamRow = {
 export type PermRow = { id: string; name: string; jobTitle: string; grants: Record<Grant, boolean> };
 export type SignInRow = { id: string; who: string; email: string; at: string; device: string; ok: boolean; reason: string | null };
 
-function InviteModal() {
+function InviteModal({ types }: { types: string[] }) {
   const { openModal } = useAdmin();
-  const { f, set, run, busy, errors } = useSet({ name: '', email: '', role: 'Staff · Front desk' });
+  const { f, set, run, busy, errors } = useSet({ name: '', email: '', role: types[0] ?? 'Super Admin' });
   return (
     <ModalFrame
       title="Invite a staff member"
@@ -173,14 +174,15 @@ function InviteModal() {
           err={errors.email}
           placeholder="name@hotelawise.com"
         />
-        <SelectField label="Role" value={f.role} onChange={set('role')} options={ROLE_OPTS} err={errors.role} wide />
+        <SelectField label="Role" value={f.role} onChange={set('role')} options={roleOpts(types)} err={errors.role} wide />
       </FieldGrid>
     </ModalFrame>
   );
 }
 
-function RoleModal({ u }: { u: TeamRow }) {
-  const { f, set, run, busy, errors } = useSet({ role: ROLE_OPTS.includes(u.roleLabel) ? u.roleLabel : 'Staff' });
+function RoleModal({ u, types }: { u: TeamRow; types: string[] }) {
+  const opts = roleOpts(types);
+  const { f, set, run, busy, errors } = useSet({ role: opts.includes(u.roleLabel) ? u.roleLabel : (types[0] ?? 'Super Admin') });
   return (
     <ModalFrame
       title={`Change ${u.name.split(' ')[0]}’s role`}
@@ -190,7 +192,7 @@ function RoleModal({ u }: { u: TeamRow }) {
       onConfirm={() => run(() => changeRoleAction(u.id, f.role))}
     >
       <FieldGrid>
-        <SelectField label="Role" value={f.role} onChange={set('role')} options={ROLE_OPTS} err={errors.role} wide />
+        <SelectField label="Role" value={f.role} onChange={set('role')} options={opts} err={errors.role} wide />
       </FieldGrid>
     </ModalFrame>
   );
@@ -215,7 +217,21 @@ function ResetModal({ u }: { u: TeamRow }) {
   );
 }
 
-export function UsersScreen({ meId, team, perms, signIns }: { meId: string; team: TeamRow[]; perms: PermRow[]; signIns: SignInRow[] }) {
+export function UsersScreen({
+  meId,
+  team,
+  perms,
+  signIns,
+  types,
+  refunders,
+}: {
+  meId: string;
+  team: TeamRow[];
+  perms: PermRow[];
+  signIns: SignInRow[];
+  types: string[];
+  refunders: string[];
+}) {
   const { can, openModal } = useAdmin();
   const exportAction = useExportAction();
   const tabs = ['People', 'Permissions', 'Sign-in history'] as const;
@@ -227,7 +243,7 @@ export function UsersScreen({ meId, team, perms, signIns }: { meId: string; team
     const me = u.id === meId;
     const acts: Action[] = [];
     if (!me) {
-      acts.push({ label: `Change ${first}’s role`, icon: 'edit', iconOnly: true, on: () => openModal(<RoleModal u={u} />) });
+      acts.push({ label: `Change ${first}’s role`, icon: 'edit', iconOnly: true, on: () => openModal(<RoleModal u={u} types={types} />) });
       acts.push({ label: `Reset ${first}’s password`, icon: 'key', iconOnly: true, on: () => openModal(<ResetModal u={u} />) });
       if (u.status === 'Deactivated')
         acts.push({
@@ -296,7 +312,16 @@ export function UsersScreen({ meId, team, perms, signIns }: { meId: string; team
         title="Users & permissions"
         sub="There’s always at least one Super Admin."
         actions={[
-          { label: 'Invite staff', icon: 'plus', kind: 'primary', on: () => openModal(<InviteModal />) },
+          { label: 'Invite staff', icon: 'plus', kind: 'primary', on: () => openModal(<InviteModal types={types} />) },
+          ...(can('users.manage')
+            ? [
+                {
+                  label: 'Staff types',
+                  icon: 'id' as const,
+                  on: () => openModal(<TypesModal types={types} refunders={refunders} team={team} />),
+                },
+              ]
+            : []),
           ...(tab === 'People' && can('exports.download') ? [exportAction('the team', '/admin/users/export')] : []),
         ]}
       />
@@ -683,5 +708,95 @@ export function AccountScreen({ a }: { a: AccountInfo }) {
         empty={{ icon: 'lock', text: 'No sign-ins recorded yet' }}
       />
     </>
+  );
+}
+
+/** Rename, add and remove staff types (D-90). People move with a renamed type. */
+function TypesModal({ types, refunders, team }: { types: string[]; refunders: string[]; team: TeamRow[] }) {
+  const { run, busy, errors } = useAction();
+  const [rows, setRows] = useState(types.map((t) => ({ from: t as string | null, name: t, refund: refunders.includes(t) })));
+  const using = (t: string) => team.filter((u) => !u.isSuper && u.roleLabel === t && u.status !== 'Deactivated').length;
+  return (
+    <ModalFrame
+      title="Staff types"
+      sub="The roles you pick from when inviting staff. Renaming one moves everyone who has it. Only Super Admins and types marked “Can refund” can refund; everything else is set per person on the Permissions tab."
+      confirm="Save staff types"
+      busy={busy}
+      onConfirm={() =>
+        run(() =>
+          saveStaffTypesAction({
+            types: rows.map((r) => r.name),
+            refunders: rows.filter((r) => r.refund).map((r) => r.name.trim()),
+            renames: Object.fromEntries(rows.filter((r) => r.from && r.from !== r.name.trim()).map((r) => [r.from!, r.name.trim()])),
+          }),
+        )
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+            <div style={{ flex: 1 }}>
+              <TextField
+                label={`Staff type ${i + 1}`}
+                value={r.name}
+                onChange={(v) => setRows((x) => x.map((y, k) => (k === i ? { ...y, name: v } : y)))}
+                hint={r.from && using(r.from) ? `${using(r.from)} ${using(r.from) === 1 ? 'person has' : 'people have'} this` : undefined}
+                placeholder="e.g. Night porter"
+              />
+            </div>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                height: 40,
+                fontSize: 12.5,
+                whiteSpace: 'nowrap',
+                marginBottom: r.from && using(r.from) ? 22 : 0,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={r.refund}
+                onChange={(e) => setRows((x) => x.map((y, k) => (k === i ? { ...y, refund: e.target.checked } : y)))}
+              />
+              Can refund
+            </label>
+            <button
+              type="button"
+              aria-label={`Remove ${r.name || 'this staff type'}`}
+              disabled={rows.length <= 1 || (!!r.from && using(r.from) > 0)}
+              onClick={() => setRows((x) => x.filter((_, k) => k !== i))}
+              style={{
+                height: 40,
+                width: 40,
+                borderRadius: 8,
+                border: '1px solid var(--line2)',
+                background: 'transparent',
+                marginBottom: r.from && using(r.from) ? 22 : 0,
+              }}
+            >
+              <Icon name="trash" size={15} />
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => setRows((x) => [...x, { from: null, name: '', refund: false }])}
+          style={{
+            alignSelf: 'flex-start',
+            height: 36,
+            padding: '0 12px',
+            borderRadius: 8,
+            border: '1px dashed var(--line2)',
+            background: 'transparent',
+            fontSize: 13,
+          }}
+        >
+          + Add a staff type
+        </button>
+        {errors.types && <span style={{ color: 'var(--red)', fontSize: 12.5 }}>{errors.types}</span>}
+      </div>
+    </ModalFrame>
   );
 }

@@ -33,7 +33,7 @@ export type BookingLike = {
 };
 
 export function useBookingActions() {
-  const { can, openModal, openDrawer, toast, refresh, me } = useAdmin();
+  const { can, openModal, openDrawer, toast, refresh } = useAdmin();
   const quick = (fn: () => Promise<{ ok: boolean; title?: string; body?: string; error?: string }>) => async () => {
     const r = await fn();
     if (r.ok) {
@@ -92,7 +92,7 @@ export function useBookingActions() {
               />,
             ),
         });
-      if (me.isSuper && (b.refundable ?? 0) > 0)
+      if (can('bookings.refund') && (b.refundable ?? 0) > 0)
         a.push({
           label: 'Refund',
           icon: 'undo',

@@ -111,9 +111,12 @@ export async function createBookingAction(raw: z.input<typeof deskSchema>) {
         // Both steps or neither: a refused check-in rolls the booking back too.
         await requirePermission('bookings.checkin');
         await checkInBooking(tx, who, r.ref);
-        return done(`${r.ref} created and checked in.`, `Room ${i.room} · ${formatGhs(r.total)}.`, { ref: r.ref });
+        return done(`${r.ref} created and checked in.`, `Room ${i.room} · ${formatGhs(r.total)}.`, { ref: r.ref, total: r.total });
       }
-      return done(`${r.ref} created.`, `Room ${i.room} · ${formatGhs(r.total)}. The guest gets a confirmation.`, { ref: r.ref });
+      return done(`${r.ref} created.`, `Room ${i.room} · ${formatGhs(r.total)}. The guest gets a confirmation.`, {
+        ref: r.ref,
+        total: r.total,
+      });
     },
     // No password here (DECISIONS D-52): the money taken at check-in is the booking's own price.
     {},
@@ -136,12 +139,14 @@ export async function recordPaymentAction(raw: {
   amount: string;
   method: string;
   txn: string;
-  password: string;
+  password?: string;
   note?: string;
   extras?: boolean;
   /** An Extras item and how many: priced on the server and taken out of stock (D-88). */
   itemId?: string;
   qty?: string;
+  /** "Create and check in" without money on the form: check in once this payment clears the bill (D-92). */
+  checkIn?: boolean;
 }) {
   const r = ref.parse(raw.ref);
   const m = method.parse(raw.method);
@@ -169,9 +174,23 @@ export async function recordPaymentAction(raw: {
         if (e instanceof Error && /stock|left/.test(e.message)) throw new AdminError(e.message, { qty: e.message });
         throw e;
       }
-      return done(extras ? 'Added and paid.' : 'Payment recorded.', `${formatGhs(paid.amount)} · ${METHOD[m]}${note ? ` · ${note}` : ''}`);
+      const line = `${formatGhs(paid.amount)} · ${METHOD[m]}${note ? ` · ${note}` : ''}`;
+      if (raw.checkIn && !extras) {
+        await requirePermission('bookings.checkin');
+        try {
+          // Its own savepoint: a refused check-in (money still due) keeps the payment.
+          const b = await checkInBooking(tx, who, r);
+          return done(`Paid and checked in.`, `${b.guest} · Room ${b.room} · ${line}`);
+        } catch (e) {
+          if (e instanceof Error && e.name === 'BookingStateError')
+            return done('Payment recorded. Not checked in yet.', `${line}. ${e.message}`);
+          throw e;
+        }
+      }
+      return done(extras ? 'Added and paid.' : 'Payment recorded.', line);
     },
-    { password: raw.password },
+    // No password: the desk records payments many times a day (D-91). Refunds still ask.
+    {},
   );
 }
 

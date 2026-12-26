@@ -92,7 +92,8 @@ export async function listBookings(db: AnyDb, opts: { status?: BookingStatus; pa
   const [rows, [{ n } = { n: 0 }], counts] = await Promise.all([
     baseRows(db)
       .where(where)
-      .orderBy(asc(s.bookings.checkIn), asc(s.bookings.ref))
+      // Newest booking first (D-92): the desk looks for what it just made.
+      .orderBy(desc(s.bookings.createdAt), desc(s.bookings.ref))
       .limit(PAGE_SIZE)
       .offset(Math.max(0, opts.page) * PAGE_SIZE),
     db.select({ n: count() }).from(s.bookings).where(where),

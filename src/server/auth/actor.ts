@@ -25,13 +25,16 @@ export type SetupStep = 'change-password' | 'enrol-2fa' | null;
 export async function loadActor(db: AnyDb, userId: string): Promise<ActorRecord | null> {
   const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
   if (!u) return null;
-  const [grants, [req]] = await Promise.all([
+  const [grants, [req], [refunders]] = await Promise.all([
     db
       .select({ key: schema.userPermissions.key })
       .from(schema.userPermissions)
       .where(and(eq(schema.userPermissions.userId, userId), eq(schema.userPermissions.enabled, true))),
     db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, 'security.requireTwoFactor')),
+    db.select({ value: schema.settings.value }).from(schema.settings).where(eq(schema.settings.key, 'staff.refunders')),
   ]);
+  // Staff types allowed to refund (D-91); Supervisor until a Super Admin changes it.
+  const canRefund = Array.isArray(refunders?.value) ? (refunders.value as string[]) : ['Supervisor'];
   return {
     id: u.id,
     name: u.name,
@@ -40,6 +43,7 @@ export async function loadActor(db: AnyDb, userId: string): Promise<ActorRecord 
     role: u.role,
     grants: grants.map((g) => g.key as Grant),
     active: !u.banned,
+    refunder: u.role === 'staff' && !!u.jobTitle && canRefund.includes(u.jobTitle),
     twoFactorEnabled: u.twoFactorEnabled,
     twoFactorRequired: (req?.value ?? SEED_SETTINGS['security.requireTwoFactor']) === true,
     mustChangePassword: u.mustChangePassword,

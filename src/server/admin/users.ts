@@ -14,7 +14,77 @@ import type { AnyDb } from '@/server/services/holds';
 import { AdminError } from './act';
 import type { Who } from './bookings';
 
-export const JOB_TITLES = ['Front desk', 'Events', 'Night desk'] as const;
+/** The staff types new installs start with; Super Admins rename and add to them (D-90). */
+export const DEFAULT_STAFF_TYPES = ['Supervisor', 'Receptionist 1', 'Receptionist 2'];
+const TYPES_KEY = 'staff.types';
+const REFUNDERS_KEY = 'staff.refunders';
+
+/** Staff types that can refund (D-91). */
+export async function refunderTypes(db: AnyDb): Promise<string[]> {
+  const [row] = await db.select({ value: s.settings.value }).from(s.settings).where(eq(s.settings.key, REFUNDERS_KEY));
+  return Array.isArray(row?.value) ? (row.value as string[]) : ['Supervisor'];
+}
+
+export async function staffTypes(db: AnyDb): Promise<string[]> {
+  const [row] = await db.select({ value: s.settings.value }).from(s.settings).where(eq(s.settings.key, TYPES_KEY));
+  const v = row?.value;
+  return Array.isArray(v) && v.every((x) => typeof x === 'string') && v.length ? (v as string[]) : DEFAULT_STAFF_TYPES;
+}
+
+/**
+ * Save the list of staff types. `renames` maps an old name to its new one, so people with
+ * that type move with it. A type someone still has can't be removed.
+ */
+export async function saveStaffTypes(
+  db: AnyDb,
+  by: Who,
+  input: { types: string[]; renames: Record<string, string>; refunders?: string[] },
+) {
+  const types = input.types.map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  if (!types.length) throw new AdminError('Keep at least one staff type.');
+  if (types.some((t) => t.length > 40)) throw new AdminError('Keep each name under 40 characters.');
+  const lower = types.map((t) => t.toLowerCase());
+  if (new Set(lower).size !== types.length) throw new AdminError('Each staff type needs a different name.');
+  if (lower.includes('super admin') || lower.includes('staff'))
+    throw new AdminError('“Super Admin” and “Staff” are taken. Pick another name.');
+  const before = await staffTypes(db);
+  for (const [from, to] of Object.entries(input.renames)) {
+    if (from === to || !before.includes(from) || !types.includes(to)) continue;
+    await db
+      .update(s.user)
+      .set({ jobTitle: to })
+      .where(and(eq(s.user.role, 'staff'), eq(s.user.jobTitle, from)));
+  }
+  const renamedAway = new Set(Object.keys(input.renames));
+  const removed = before.filter((t) => !types.includes(t) && !renamedAway.has(t));
+  if (removed.length) {
+    const inUse = await db
+      .select({ title: s.user.jobTitle })
+      .from(s.user)
+      .where(and(eq(s.user.role, 'staff'), inArray(s.user.jobTitle, removed), sql`${s.user.email} not like ${'%' + REMOVED_DOMAIN}`));
+    if (inUse.length) throw new AdminError(`${inUse[0]!.title} is still someone’s staff type. Change their role first, then remove it.`);
+  }
+  await db
+    .insert(s.settings)
+    .values({ key: TYPES_KEY, value: types })
+    .onConflictDoUpdate({ target: s.settings.key, set: { value: types, updatedAt: new Date() } });
+  const refundersBefore = await refunderTypes(db);
+  const refunders = (input.refunders ?? refundersBefore.map((t) => input.renames[t] ?? t)).filter((t) => types.includes(t));
+  await db
+    .insert(s.settings)
+    .values({ key: REFUNDERS_KEY, value: refunders })
+    .onConflictDoUpdate({ target: s.settings.key, set: { value: refunders, updatedAt: new Date() } });
+  await audit(db, {
+    actor: by,
+    action: 'Changed staff types',
+    entity: 'settings',
+    entityId: TYPES_KEY,
+    target: 'Staff types',
+    before: { types: before.join(', '), refunds: refundersBefore.join(', ') || 'Super Admins only' },
+    after: { types: types.join(', '), refunds: refunders.join(', ') || 'Super Admins only' },
+  });
+  return { types };
+}
 
 export type TeamMember = {
   id: string;
@@ -27,8 +97,7 @@ export type TeamMember = {
   lastSignIn: string | null;
 };
 
-export const roleLabel = (role: Role, jobTitle: string) =>
-  role === 'super_admin' ? 'Super Admin' : jobTitle ? `Staff · ${jobTitle}` : 'Staff';
+export const roleLabel = (role: Role, jobTitle: string) => (role === 'super_admin' ? 'Super Admin' : jobTitle || 'Staff');
 
 export async function team(db: AnyDb): Promise<TeamMember[]> {
   const rows = rowsOf<{

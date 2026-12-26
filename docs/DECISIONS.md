@@ -440,6 +440,18 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-92 Create and check in, then take payment; newest bookings first
+
+"Create and check in" no longer needs a payment method on the form. With "Not paid yet" the booking is created and a "Take payment to check in" window opens; confirming the payment checks the guest in in the same save. If the amount doesn't clear the bill, the payment is kept and the guest stays unchecked-in with what's still due, so D-87 holds. Choosing Cash, Mobile Money or POS on the form still pays and checks in at once. The bookings list is sorted by when each booking was made, newest first.
+
+## D-91 Passwords only for refunds; refunds tied to permissions
+
+Recording a payment, for bookings and rental orders, no longer asks for a password, as the desk does it many times a day. Issuing a booking or rental refund, approving a refund, and closing a rental return that sends the deposit back still ask. Refunds are allowed to Super Admins and to staff types marked "Can refund" in Users › Staff types (Supervisor by default); everyone else can only request one.
+
+## D-90 Staff types
+
+Staff are Super Admin or one of the staff types: Supervisor, Receptionist 1 and Receptionist 2 to start. Users › Staff types renames them (everyone holding a type moves with it), adds new ones and removes types nobody holds. Types are kept in the `staff.types` setting and refund rights in `staff.refunders`, so no migration is needed. The sidebar and the users list show the type as the person's role.
+
 ## D-89 Rental packs hidden
 
 The owner asked to hide the Wedding, Funeral and Party packs on the rentals page for now. The section is behind a `SHOW_PACKS` switch in `rent-flow.tsx`, so it comes back by setting it to true. The footer's Pages list shows Policies in place of Venues, which is still on the rentals page.
@@ -450,7 +462,7 @@ A new admin page, Extras (Front desk group), holds the items sold to staying gue
 
 ## D-87 Payment before check-in
 
-A guest is checked in only once the booking is fully paid. The Check in button appears only when nothing is due, and the server refuses a check-in while money is owed, so a web booking marked "pay at the hotel" has its payment recorded first. "Create and check in" on the desk form shows only when a payment method is chosen, not "Not paid yet".
+A guest is checked in only once the booking is fully paid. The Check in button appears only when nothing is due, and the server refuses a check-in while money is owed, so a web booking marked "pay at the hotel" has its payment recorded first. "Create and check in" on the desk form shows only when a payment method is chosen, not "Not paid yet" (changed by D-92).
 
 ## D-86 References and drinks on Record a payment
 

@@ -102,12 +102,22 @@ const GRANT_ADDS: Record<Grant, readonly Capability[]> = {
 /** Super Admin has no use for "request a refund"; they refund directly. */
 const SUPER_ONLY_EXCLUDED: ReadonlySet<Capability> = new Set<Capability>(['bookings.refund.request']);
 
-export type Actor = { id: string; role: Role; grants: readonly Grant[]; active: boolean };
+/** Refunds belong to Super Admins and staff types marked "can refund", like Supervisor (D-91). */
+const REFUNDER_ADDS: ReadonlySet<Capability> = new Set<Capability>([
+  'bookings.refund',
+  'rentals.refund',
+  'refunds.approve',
+  'payments.view',
+]);
+
+/** `refunder`: the person's staff type can refund (set in Users › Staff types). */
+export type Actor = { id: string; role: Role; grants: readonly Grant[]; active: boolean; refunder?: boolean };
 
 export function can(actor: Actor | null | undefined, capability: Capability): boolean {
   if (!actor || !actor.active) return false;
   if (actor.role === 'super_admin') return !SUPER_ONLY_EXCLUDED.has(capability);
   if (STAFF_BASE.has(capability)) return true;
+  if (actor.refunder && REFUNDER_ADDS.has(capability)) return true;
   return actor.grants.some((g) => GRANT_ADDS[g].includes(capability));
 }
 
@@ -115,13 +125,11 @@ export function capabilitiesOf(actor: Actor): Capability[] {
   return CAPABILITIES.filter((c) => can(actor, c));
 }
 
-/** Every money action re-asks for the signed-in user's password. */
+/** Money going back out re-asks for the signed-in user's password (recording a payment doesn't). */
 export const MONEY_CAPABILITIES: ReadonlySet<Capability> = new Set<Capability>([
-  'bookings.payment.desk',
   'bookings.refund',
   'bookings.refund.request',
   'refunds.approve',
-  'rentals.payment.desk',
   'rentals.refund',
   'rentals.checklist',
   'payments.manage',

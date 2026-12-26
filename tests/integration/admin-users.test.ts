@@ -40,7 +40,7 @@ describe('users & permissions', () => {
     await confirmPassword(h.db, out.id, out.password);
     const kojo = (await U.team(h.db)).find((u) => u.id === out.id)!;
     expect(kojo).toMatchObject({ status: 'Invited', jobTitle: 'Front desk', role: 'staff' });
-    expect(U.roleLabel(kojo.role, kojo.jobTitle)).toBe('Staff · Front desk');
+    expect(U.roleLabel(kojo.role, kojo.jobTitle)).toBe('Front desk');
     await expect(U.inviteUser(h.db, boss, { name: 'Again', email: 'kojo@example.com', role: 'staff', jobTitle: '' })).rejects.toThrow(
       'already has an account',
     );

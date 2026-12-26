@@ -78,7 +78,7 @@ export async function orderBackAction(r: string, reason: string) {
   });
 }
 
-export async function orderPaymentAction(raw: { ref: string; method: string; txn: string; password: string }) {
+export async function orderPaymentAction(raw: { ref: string; method: string; txn: string; password?: string }) {
   const m = method.parse(raw.method);
   if (m !== 'cash' && raw.txn.trim().length < 4)
     return { ok: false as const, error: 'Enter the transaction ID.', fields: { txn: 'Enter the transaction ID.' } };
@@ -88,7 +88,8 @@ export async function orderPaymentAction(raw: { ref: string; method: string; txn
       const out = await recordOrderPayment(tx, who, { ref: ref.parse(raw.ref), method: m, txn: raw.txn.trim() });
       return done('Payment recorded.', `${formatGhs(out.amount)} · ${METHOD[m]}`);
     },
-    { password: raw.password },
+    // No password for recording a payment (D-91).
+    {},
   );
 }
 
@@ -101,8 +102,9 @@ export async function returnChecklistAction(raw: {
     .array(z.object({ itemId: z.string().uuid(), back: z.number().int().min(0), damaged: z.number().int().min(0) }))
     .max(50)
     .parse(raw.rows);
-  // Super Admins refund on the spot, so they always confirm their password; staff only submit for approval.
-  const isSuper = (await read('rentals.checklist', async (_d, w) => w.isSuper)) ?? false;
+  // Whoever may refund (Super Admins, refund-enabled staff types) refunds on the spot and confirms
+  // their password; everyone else only submits for approval.
+  const isSuper = (await read('rentals.refund', async () => true)) ?? false;
   const res = await act(
     'rentals.checklist',
     async (tx, who) => {

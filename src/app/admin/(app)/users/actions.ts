@@ -3,20 +3,19 @@
 import { z } from 'zod';
 import { done, fail } from '@/lib/admin/result';
 import { act } from '@/server/admin/act';
-import { inviteUser, JOB_TITLES, removeUser, resetPassword, setActive, setGrant, updateRole } from '@/server/admin/users';
+import { inviteUser, removeUser, resetPassword, saveStaffTypes, setActive, setGrant, staffTypes, updateRole } from '@/server/admin/users';
+import { db } from '@/server/platform/db';
 import { GRANTS, type Role } from '@/server/auth/permissions';
 import { env } from '@/server/platform/env';
 
 const id = z.string().min(1).max(100);
 
-/** "Super Admin" or "Staff · Front desk" → role and job title. */
-function parseRole(v: string): { role: Role; jobTitle: string } | null {
+/** "Super Admin" or one of the staff types ("Receptionist 1") → role and job title (D-90). */
+async function parseRole(v: string): Promise<{ role: Role; jobTitle: string } | null> {
   if (v === 'Super Admin') return { role: 'super_admin', jobTitle: '' };
-  const m = /^Staff(?: · (.+))?$/.exec(v);
-  if (!m) return null;
-  const title = m[1] ?? '';
-  if (title && !(JOB_TITLES as readonly string[]).includes(title)) return null;
-  return { role: 'staff', jobTitle: title };
+  if (v === 'Staff') return { role: 'staff', jobTitle: '' };
+  const title = v.replace(/^Staff · /, '');
+  return (await staffTypes(await db())).includes(title) ? { role: 'staff', jobTitle: title } : null;
 }
 
 async function mail(to: string, subject: string, text: string) {
@@ -39,7 +38,7 @@ export async function inviteAction(raw: { name: string; email: string; role: str
   const email = raw.email.trim().toLowerCase();
   if (name.length < 2) errs.name = 'Enter their name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Enter a valid email.';
-  const r = parseRole(raw.role);
+  const r = await parseRole(raw.role);
   if (!r) errs.role = 'Pick a role.';
   if (Object.keys(errs).length || !r) return fail('Check the highlighted fields.', errs);
   return act('users.manage', async (tx, who) => {
@@ -54,7 +53,7 @@ export async function inviteAction(raw: { name: string; email: string; role: str
 }
 
 export async function changeRoleAction(userId: string, roleText: string) {
-  const r = parseRole(roleText);
+  const r = await parseRole(roleText);
   if (!r) return fail('Pick a role.', { role: 'Pick a role.' });
   return act('users.manage', async (tx, who) => {
     const out = await updateRole(tx, who, id.parse(userId), r.role, r.jobTitle);
@@ -100,5 +99,15 @@ export async function removeUserAction(userId: string) {
   return act('users.manage', async (tx, who) => {
     const out = await removeUser(tx, who, id.parse(userId));
     return done(`${out.name} removed.`, `${out.email} can be invited again.`);
+  });
+}
+
+export async function saveStaffTypesAction(raw: { types: string[]; renames: Record<string, string>; refunders?: string[] }) {
+  const types = z.array(z.string().max(60)).max(30).parse(raw.types);
+  const renames = z.record(z.string().max(60), z.string().max(60)).parse(raw.renames ?? {});
+  const refunders = z.array(z.string().max(60)).max(30).optional().parse(raw.refunders);
+  return act('users.manage', async (tx, who) => {
+    const out = await saveStaffTypes(tx, who, { types, renames, refunders });
+    return done('Staff types saved.', out.types.join(', '));
   });
 }

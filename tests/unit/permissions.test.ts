@@ -116,3 +116,14 @@ describe('guards', () => {
     expect(capabilitiesOf(staff()).length).toBe(STAFF_ALLOWED.size);
   });
 });
+
+describe('refund-enabled staff types (D-91)', () => {
+  it('lets a refunder refund and approve refunds, and nobody else on staff', () => {
+    const sup: Actor = { ...staff(), refunder: true };
+    for (const c of ['bookings.refund', 'rentals.refund', 'refunds.approve', 'payments.view'] as Capability[]) {
+      expect(can(sup, c)).toBe(true);
+      expect(can(staff(), c)).toBe(STAFF_ALLOWED.has(c));
+    }
+    expect(can(sup, 'users.manage')).toBe(false);
+  });
+});

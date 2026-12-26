@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- “Create and check in” works with “Not paid yet”: the payment window opens next and the guest is checked in once it’s paid; the bookings list shows the newest booking first (D-92).
+- Recording a payment no longer asks for a password; refunds still do, and only Super Admins and refund-enabled staff types (Supervisor) can refund (D-91).
+- Staff types: Supervisor, Receptionist 1 and Receptionist 2, renamed and added in Users › Staff types (D-90).
 - Extras: stock of drinks, water and toiletries with deliveries, count corrections and a log; pick an item on Record a payment to bill it and take it out of stock (D-88).
 - Record a payment: add a reference, or record drinks, water and other items, which go on the bill and are paid at once (D-86).
 - Guests can only be checked in once their booking is paid (D-87).

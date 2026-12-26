@@ -273,3 +273,42 @@ describe('Extras stock sold to a booking (D-88)', () => {
     expect((await listExtras(h.db, '2027-07-01')).find((i) => i.id === id)!.stock).toBe(0);
   });
 });
+
+describe('create, then pay, then check in (D-92)', () => {
+  it('keeps a part payment when check-in is refused, then checks in once the bill is paid', async () => {
+    const at = new Date('2027-08-03T10:00:00Z');
+    const { ref } = await book('101', '2027-08-03');
+    const b = await bookingDetail(h.db, ref);
+    const res = await h.db.transaction(async (tx) => {
+      await recordBookingPayment(tx, desk, { ref, amount: 1000, method: 'cash', txn: '' }, at);
+      try {
+        await checkInBooking(tx, desk, ref, at);
+        return 'in';
+      } catch (e) {
+        return (e as Error).message;
+      }
+    });
+    expect(res).toContain('still due');
+    expect(await bookingDetail(h.db, ref)).toMatchObject({ status: 'confirmed', paid: 1000 });
+    await h.db.transaction(async (tx) => {
+      await recordBookingPayment(tx, desk, { ref, amount: b!.total - 1000, method: 'pos', txn: 'POS-55120' }, at);
+      await checkInBooking(tx, desk, ref, at);
+    });
+    expect(await bookingDetail(h.db, ref)).toMatchObject({ status: 'checked_in', paid: b!.total });
+  });
+});
+
+describe('staff types (D-90)', () => {
+  it('renames, adds, and refuses to drop a type someone holds', async () => {
+    const { saveStaffTypes, staffTypes, refunderTypes } = await import('@/server/admin/users');
+    expect(await staffTypes(h.db)).toEqual(['Supervisor', 'Receptionist 1', 'Receptionist 2']);
+    await saveStaffTypes(h.db, desk, {
+      types: ['Head of desk', 'Receptionist 1', 'Receptionist 2', 'Night porter'],
+      renames: { Supervisor: 'Head of desk' },
+      refunders: ['Head of desk'],
+    });
+    expect(await staffTypes(h.db)).toContain('Night porter');
+    expect(await refunderTypes(h.db)).toEqual(['Head of desk']);
+    await expect(saveStaffTypes(h.db, desk, { types: ['Super Admin'], renames: {} })).rejects.toThrow();
+  });
+});

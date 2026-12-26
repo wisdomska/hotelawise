@@ -51,7 +51,7 @@ export type OrderLike = {
 };
 
 export function useOrderActions() {
-  const { can, openModal, openDrawer, toast, refresh, me } = useAdmin();
+  const { can, openModal, openDrawer, toast, refresh } = useAdmin();
   const quick = (fn: () => Promise<{ ok: boolean; title?: string; body?: string; error?: string }>) => async () => {
     const r = await fn();
     toast(r.ok ? (r.title ?? 'Done.') : (r.error ?? 'That didn’t work.'), r.ok ? r.body : undefined);
@@ -113,7 +113,8 @@ export function useOrderActions() {
               />,
             ),
         });
-      if (me.isSuper && (o.refundable ?? 0) > 0) a.push({ label: 'Refund', icon: 'undo', on: () => openModal(<OrderRefundModal o={o} />) });
+      if (can('rentals.refund') && (o.refundable ?? 0) > 0)
+        a.push({ label: 'Refund', icon: 'undo', on: () => openModal(<OrderRefundModal o={o} />) });
       if (can('rentals.delete'))
         a.push({
           label: 'Delete',
@@ -148,12 +149,11 @@ function OrderPaymentModal({ o }: { o: OrderLike }) {
       sub={`${o.ref} · ${o.who}`}
       confirm={`Record ${formatGhs(due)}`}
       busy={busy}
-      onConfirm={() => run(() => orderPaymentAction({ ref: o.ref, method: f.method, txn: f.txn, password: f.pw }))}
+      onConfirm={() => run(() => orderPaymentAction({ ref: o.ref, method: f.method, txn: f.txn }))}
     >
       <FieldGrid>
         <SelectField label="Payment method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
         {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
-        <PasswordField value={f.pw} onChange={set('pw')} err={errors.pw} wide />
       </FieldGrid>
       <Lines lines={[{ k: 'AMOUNT DUE', v: formatGhs(due), weight: 600 }]} />
     </ModalFrame>
@@ -199,7 +199,7 @@ function OrderRefundModal({ o }: { o: OrderLike }) {
 }
 
 function ReturnModal({ r }: { r: string }) {
-  const { me } = useAdmin();
+  const { can } = useAdmin();
   const { run, busy, errors, setErrors } = useAction();
   const [o, setO] = useState<Awaited<ReturnType<typeof loadOrder>>>(null);
   const [rows, setRows] = useState<Record<string, { back: number; damaged: number }>>({});
@@ -240,7 +240,7 @@ function ReturnModal({ r }: { r: string }) {
   });
   const held = Math.min(o.deposit, o.paid);
   const refund = Math.max(0, held - ded);
-  const isSuper = me.isSuper;
+  const isSuper = can('rentals.refund');
   return (
     <ModalFrame
       title="Return checklist"
@@ -261,7 +261,7 @@ function ReturnModal({ r }: { r: string }) {
       <StepperRows cols={['ITEM', 'RETURNED', 'DAMAGED', 'DEDUCTION']} rows={stepRows} />
       {isSuper && (
         <FieldGrid>
-          <PasswordField value={pw} onChange={setPw} err={errors.pw} hint="Super Admins confirm their password to close an order." wide />
+          <PasswordField value={pw} onChange={setPw} err={errors.pw} hint="Confirm your password to refund and close the order." wide />
         </FieldGrid>
       )}
       <Lines
@@ -274,7 +274,7 @@ function ReturnModal({ r }: { r: string }) {
       <Note>
         {isSuper
           ? 'The refund goes back to the original MoMo or card; desk payments are paid back by hand. Damaged units go to repair.'
-          : 'A Super Admin approves the refund in Payments & refunds. Damaged units go to repair.'}
+          : 'A Super Admin or Supervisor approves the refund in Payments & refunds. Damaged units go to repair.'}
       </Note>
     </ModalFrame>
   );

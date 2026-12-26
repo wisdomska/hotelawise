@@ -24,7 +24,7 @@ const nightsLabel = (n: number) => `${n} night${n > 1 ? 's' : ''}`;
 type Variant = { code: string; displayCode: string; name: string; price: number; sleeps: number };
 
 export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: string } }) {
-  const { closeModal, can, openDrawer } = useAdmin();
+  const { closeModal, can, openDrawer, openModal } = useAdmin();
   const { run, busy, errors, setErrors } = useAction();
   const [step, setStep] = useState(0);
   const [opts, setOpts] = useState<{ variants: Variant[]; today: IsoDate } | null>(null);
@@ -73,8 +73,9 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
   const canTakeMoney = can('bookings.payment.desk');
   const labels = ['Guest', 'Stay', 'Payment'];
   // Walk-ins arriving today can be checked in with the same click (D-82).
-  // Payment comes before check-in (D-87): only when a payment method is chosen.
-  const canCheckIn = can('bookings.checkin') && !!opts?.today && f.checkIn === opts.today && f.pay !== 'none';
+  // Payment still comes before check-in (D-87): with "Not paid yet" the booking is created and the
+  // Record a payment window opens; the guest is checked in once that payment clears the bill (D-92).
+  const canCheckIn = can('bookings.checkin') && !!opts?.today && f.checkIn === opts.today;
   const next = async (checkInNow = false) => {
     const err: Record<string, string> = {};
     if (step === 0) {
@@ -104,11 +105,14 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
         source: f.source,
         pay: unpaid ? 'none' : (f.pay as (typeof DESK_METHODS)[number]),
         txn: f.txn,
-        checkInNow,
+        checkInNow: checkInNow && !unpaid,
       }),
     );
-    if (r.ok && r.data) openDrawer({ kind: 'booking', ref: (r.data as { ref: string }).ref });
-    else if (!r.ok && r.fields && Object.keys(r.fields).some((k) => ['guest', 'phone', 'email'].includes(k))) setStep(0);
+    if (r.ok && r.data) {
+      const d = r.data as { ref: string; total: number };
+      openDrawer({ kind: 'booking', ref: d.ref });
+      if (checkInNow && unpaid) openModal(<PaymentModal b={{ ref: d.ref, guest: f.guest.trim(), total: d.total, paid: 0 }} checkIn />);
+    } else if (!r.ok && r.fields && Object.keys(r.fields).some((k) => ['guest', 'phone', 'email'].includes(k))) setStep(0);
   };
 
   const total = quote?.total ?? 0;
@@ -211,9 +215,12 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
 export function PaymentModal({
   b,
   start = 'bill',
+  checkIn = false,
 }: {
   b: { ref: string; guest: string; total: number; paid: number };
   start?: 'bill' | 'extras';
+  /** Opened by "Create and check in": checks the guest in once the bill is paid (D-92). */
+  checkIn?: boolean;
 }) {
   const { run, busy, errors, setErrors } = useAction();
   const bal = b.total - b.paid;
@@ -244,9 +251,15 @@ export function PaymentModal({
   const qty = Math.max(0, Math.floor(Number(f.qty) || 0));
   return (
     <ModalFrame
-      title="Record a payment"
+      title={checkIn ? 'Take payment to check in' : 'Record a payment'}
       sub={`${b.ref} · ${b.guest} · balance ${formatGhs(bal)}`}
-      confirm={extras ? `Add and record payment${picked ? ` · ${formatGhs(picked.price * qty)}` : ''}` : 'Record payment'}
+      confirm={
+        extras
+          ? `Add and record payment${picked ? ` · ${formatGhs(picked.price * qty)}` : ''}`
+          : checkIn
+            ? 'Confirm payment and check in'
+            : 'Record payment'
+      }
       busy={busy}
       onConfirm={() =>
         run(() =>
@@ -255,11 +268,11 @@ export function PaymentModal({
             amount: f.amount,
             method: f.method,
             txn: f.txn,
-            password: f.pw,
             note: f.note,
             extras,
             itemId: picked?.id,
             qty: f.qty,
+            checkIn: checkIn && !extras,
           }),
         )
       }
@@ -311,7 +324,6 @@ export function PaymentModal({
         )}
         <SelectField label="Method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
         {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
-        <PasswordField value={f.pw} onChange={set('pw')} err={errors.pw} />
       </FieldGrid>
       <Note>
         {picked

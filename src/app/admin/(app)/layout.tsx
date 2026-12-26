@@ -100,7 +100,7 @@ export default async function AdminAppLayout({ children }: { children: React.Rea
         initials,
         isSuper,
         roleShort: isSuper ? 'Super Admin' : 'Staff',
-        roleLabel: isSuper ? 'Super Admin' : `Staff${actor.jobTitle ? ` · ${actor.jobTitle}` : ''}`,
+        roleLabel: isSuper ? 'Super Admin' : (actor.jobTitle ?? 'Staff'),
       }}
       capabilities={capabilitiesOf(actor)}
       groups={groups}
