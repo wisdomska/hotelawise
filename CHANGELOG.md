@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Extra guests: rooms other than Standard take up to 2 more guests (Twin above 4) at GHS 50 per person per night, added automatically; Standard stays at 2 (D-81).
 - Bookings record the exact check-in and check-out times, shown in the booking details and the export (D-80).
 - The site is live at hotelawise.com; www and the old workers.dev address redirect there (D-79).
 - Rate rules: set a shortest and longest stay (in nights, weeks or months, such as 7 nights to 1 month), and apply a rule to several room types at once (D-78).

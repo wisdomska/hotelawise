@@ -23,7 +23,7 @@ describe('search and share metadata', () => {
       ['Executive', '200.00'],
       ['Executive Plus', '250.00'],
     ]);
-    expect(ld.occupancy.maxValue).toBe(2);
+    expect(ld.occupancy.maxValue).toBe(4);
   });
 
   it('uses a 1200×630 Cloudinary crop when a cloud is configured', () => {

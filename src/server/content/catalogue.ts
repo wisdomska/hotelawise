@@ -32,7 +32,7 @@ export const ROOM_TYPES = [
     code: 'EXE',
     name: 'Executive',
     beds: 'Large double bed',
-    sleeps: 2,
+    sleeps: 4, // the price covers includedGuests; more pay the extra-guest fee (D-81)
     includedGuests: 2,
     bathroom: 'Upgraded rain shower',
     bestFor: 'Business trips, longer stays',
@@ -55,7 +55,7 @@ export const ROOM_TYPES = [
     code: 'VIP',
     name: 'VIP',
     beds: 'Large double bed',
-    sleeps: 2,
+    sleeps: 4, // the price covers includedGuests; more pay the extra-guest fee (D-81)
     includedGuests: 2,
     bathroom: 'VIP bathroom',
     bestFor: 'Anniversaries, treating yourself',
@@ -75,7 +75,7 @@ export const ROOM_TYPES = [
     code: 'TWN',
     name: 'Twin',
     beds: '2 double beds',
-    sleeps: 4,
+    sleeps: 6, // the price covers includedGuests; more pay the extra-guest fee (D-81)
     includedGuests: 4,
     bathroom: 'Private bathroom',
     bestFor: 'Families, friends sharing',

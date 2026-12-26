@@ -127,6 +127,13 @@
       "when": 1798306202588,
       "tag": "0017_checkin_times",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798306262588,
+      "tag": "0018_extra_guests",
+      "breakpoints": true
     }
   ]
 }

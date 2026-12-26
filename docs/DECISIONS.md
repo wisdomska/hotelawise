@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-81 Guest limits that let the extra-guest fee apply
+
+The GHS 50 a night extra-guest fee (D-65) only applies above the guests a room's price covers, but every room's most guests equalled that number, so it never applied. Standard (GHS 150) stays strictly 2 guests. Twin (the double room) covers 4 and takes up to 6. Every other room, Standard Plus and new types included, covers 2 and takes up to 4. Each extra guest is added automatically at checkout, on the room page and at the desk. Migration 0018 sets these where the old limits are still stored; both numbers stay editable per room type in Rooms & rates.
+
 ## D-80 Exact check-in and check-out times
 
 The front desk's Check in and Check out actions record the exact time (`bookings.checked_in_at`, `checked_out_at`, migration 0017); Undo check-in clears it. The booking details show them in Accra time, and the bookings export has both columns. Content › Photos no longer lists the retired "Venues page" photos (venue photos are set in Venues & enquiries › Venues); migration 0017 moves a photo that was put there to the home page's Venues banner and to that venue's own photo, where either still has the original.
