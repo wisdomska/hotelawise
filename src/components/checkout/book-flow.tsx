@@ -78,8 +78,8 @@ const monthLabel = (y: number, m: number) =>
 const dayAria = (key: IsoDate) =>
   new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-function Steps({ step }: { step: number }) {
-  return <Stepper steps={['Dates & room', 'Your details', 'Pay']} current={step} label="Booking steps" />;
+function Steps({ step, onPick }: { step: number; onPick?: (n: number) => void }) {
+  return <Stepper steps={['Dates & room', 'Your details', 'Pay']} current={step} label="Booking steps" onPick={onPick} />;
 }
 
 function FieldLabel({ icon, children }: { icon: AnyIconName; children: React.ReactNode }) {
@@ -325,6 +325,20 @@ export function BookFlow(p: BookFlowProps) {
     scrollTop();
   };
 
+  /** The stepper numbers: back to any earlier step (letting go of the hold when leaving step 2), or on to the next. */
+  const jumpTo = (n: number) => {
+    if (busy || sheet) return;
+    if (n === step + 1) return next();
+    if (n >= step) return;
+    setFailed(null);
+    if (n === 1 && hold) {
+      void releaseRoom(hold.token);
+      setHold(null);
+    }
+    setStep(n);
+    scrollTop();
+  };
+
   const goStep3 = () => {
     const r = checkGuest(gf);
     if (!r.ok) {
@@ -521,7 +535,7 @@ export function BookFlow(p: BookFlowProps) {
         data-screen-label="Booking · Step header"
         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 28 }}
       >
-        <Steps step={step} />
+        <Steps step={step} onPick={jumpTo} />
         {step >= 2 && hold && !holdExpired && (
           <div
             role="timer"

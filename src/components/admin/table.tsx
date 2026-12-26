@@ -47,13 +47,35 @@ type Props = {
   headerExtra?: ReactNode;
 };
 
+const collator = new Intl.Collator('en-GB', { numeric: true, sensitivity: 'base' });
+/** Money, counts and percentages sort as numbers; everything else as text (numbers inside text in order). */
+function sortValue(t: string): number | string {
+  const n = t.replace(/^(GHS|−|-|\+)\s*/i, (m) => (m.trim() === '−' || m.trim() === '-' ? '-' : '')).replace(/[,\s%]/g, '');
+  return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : t;
+}
+function compareCells(a: Cell | undefined, b: Cell | undefined): number {
+  const x = sortValue(a?.t ?? '');
+  const y = sortValue(b?.t ?? '');
+  if (typeof x === 'number' && typeof y === 'number') return x - y;
+  if (!a?.t) return 1;
+  if (!b?.t) return -1;
+  return collator.compare(String(x), String(y));
+}
+
 export function DataTable(p: Props) {
   const hasActions = p.rows.some((r) => r.actions?.length);
   const [local, setLocal] = useState(0);
+  // Click a column header to sort by it; click again to reverse, a third time for the original order.
+  const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
+  const sorted = sort ? [...p.rows].sort((a, b) => sort.dir * compareCells(a.cells[sort.col], b.cells[sort.col])) : p.rows;
   const total = p.pager ? p.pager.total : p.rows.length;
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const cur = p.pager ? Math.min(p.pager.page, pages - 1) : Math.min(local, pages - 1);
-  const rows = p.pager ? p.rows : p.rows.slice(cur * PAGE, cur * PAGE + PAGE);
+  const rows = p.pager ? sorted : sorted.slice(cur * PAGE, cur * PAGE + PAGE);
+  const sortBy = (i: number) => {
+    setLocal(0);
+    setSort((s) => (s?.col !== i ? { col: i, dir: 1 } : s.dir === 1 ? { col: i, dir: -1 } : null));
+  };
   return (
     <section style={{ ...panel, overflow: 'hidden' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 16px', borderBottom: '1px solid var(--line)' }}>
@@ -98,24 +120,45 @@ export function DataTable(p: Props) {
           <table style={{ width: '100%', minWidth: p.minW ?? 720, fontSize: 13, borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                {p.cols.map((h, i) => (
-                  <th
-                    key={i}
-                    scope="col"
-                    style={{
-                      textAlign: h.align ?? 'left',
-                      padding: '9px 12px',
-                      fontWeight: 400,
-                      fontSize: 11.5,
-                      color: 'var(--mute)',
-                      whiteSpace: 'nowrap',
-                      fontFamily: mono,
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    {h.label}
-                  </th>
-                ))}
+                {p.cols.map((h, i) => {
+                  const on = sort?.col === i;
+                  return (
+                    <th
+                      key={i}
+                      scope="col"
+                      aria-sort={on ? (sort!.dir === 1 ? 'ascending' : 'descending') : undefined}
+                      style={{ textAlign: h.align ?? 'left', padding: 0, fontWeight: 400 }}
+                    >
+                      {h.label ? (
+                        <button
+                          type="button"
+                          onClick={() => sortBy(i)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            width: '100%',
+                            justifyContent: h.align === 'right' ? 'flex-end' : 'flex-start',
+                            padding: '9px 12px',
+                            border: 'none',
+                            background: 'transparent',
+                            cursor: 'pointer',
+                            fontSize: 11.5,
+                            color: on ? 'var(--ink)' : 'var(--mute)',
+                            whiteSpace: 'nowrap',
+                            fontFamily: mono,
+                            letterSpacing: '0.02em',
+                          }}
+                        >
+                          {h.label}
+                          <span aria-hidden style={{ fontSize: 10, opacity: on ? 1 : 0.35 }}>
+                            {on ? (sort!.dir === 1 ? '▲' : '▼') : '↕'}
+                          </span>
+                        </button>
+                      ) : null}
+                    </th>
+                  );
+                })}
                 {hasActions && (
                   <th scope="col">
                     <span className="sr-only">Actions</span>

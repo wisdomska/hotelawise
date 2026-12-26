@@ -111,7 +111,7 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
     <ModalFrame
       title="New booking"
       sub="For phone, WhatsApp and walk-in guests."
-      steps={{ labels, idx: step }}
+      steps={{ labels, idx: step, go: setStep }}
       confirm={step < 2 ? 'Continue' : `Create booking · ${formatGhs(total)}`}
       onConfirm={next}
       busy={busy}

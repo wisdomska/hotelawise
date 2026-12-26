@@ -109,7 +109,7 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
           ? `${t.sharedWith} shares these details. Photos are in Content › Photos.`
           : 'Changes show on the website and checkout straight away. Photos are in Content › Photos.'
       }
-      steps={{ labels: ['Details', 'Amenities & price'], idx: step }}
+      steps={{ labels: ['Details', 'Amenities & price'], idx: step, go: setStep }}
       confirm={step === 0 ? 'Continue' : 'Save room'}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}
@@ -216,7 +216,7 @@ export function RuleModal({ r, example }: { r: RuleSpec | null; example: { name:
     <ModalFrame
       title={r ? 'Edit rate rule' : 'New rate rule'}
       sub="Rules change the nightly price on the website and checkout automatically."
-      steps={{ labels: ['When', 'Price change'], idx: step }}
+      steps={{ labels: ['When', 'Price change'], idx: step, go: setStep }}
       confirm={step === 0 ? 'Continue' : 'Save rule'}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}
@@ -332,7 +332,7 @@ export function PromoModal({ p }: { p: PromoSpec | null }) {
     <ModalFrame
       title={p ? 'Edit promo code' : 'New promo code'}
       sub="Guests enter the code at checkout. It works straight away."
-      steps={{ labels: ['Code', 'Limits'], idx: step }}
+      steps={{ labels: ['Code', 'Limits'], idx: step, go: setStep }}
       confirm={step === 0 ? 'Continue' : 'Save code'}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}

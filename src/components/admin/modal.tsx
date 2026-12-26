@@ -22,7 +22,8 @@ export function ModalHost() {
 type FrameProps = {
   title: string;
   sub?: string;
-  steps?: { labels: string[]; idx: number };
+  /** `go` lets the step numbers go back to an earlier step; the next number submits like the main button. */
+  steps?: { labels: string[]; idx: number; go?: (idx: number) => void };
   confirm: string;
   onConfirm: () => void;
   danger?: boolean;
@@ -37,6 +38,7 @@ export function ModalFrame(p: FrameProps) {
   const titleId = useId();
   const sec = p.secondary ?? { label: 'Cancel', on: closeModal };
   const box = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   useFocusTrap(box);
   return (
     <div
@@ -57,6 +59,7 @@ export function ModalFrame(p: FrameProps) {
       }}
     >
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           if (!p.busy) p.onConfirm();
@@ -118,7 +121,20 @@ export function ModalFrame(p: FrameProps) {
               } as React.CSSProperties
             }
           >
-            <Stepper steps={p.steps.labels} current={p.steps.idx + 1} label="Steps" />
+            <Stepper
+              steps={p.steps.labels}
+              current={p.steps.idx + 1}
+              label="Steps"
+              onPick={
+                p.steps.go
+                  ? (n) => {
+                      if (p.busy) return;
+                      if (n - 1 < p.steps!.idx) p.steps!.go!(n - 1);
+                      else formRef.current?.requestSubmit();
+                    }
+                  : undefined
+              }
+            />
           </div>
         )}
         {p.children}

@@ -60,8 +60,8 @@ const field = (bad?: boolean): React.CSSProperties => ({
 });
 const chipSel = (on: boolean) => ({ border: `1.5px solid ${on ? '#000063' : 'rgba(0,0,99,0.2)'}`, background: on ? '#F6E2B3' : '#FFFFFF' });
 
-function Steps({ step }: { step: number }) {
-  return <Stepper steps={['Dates & items', 'Your details', 'Pay']} current={step} label="Reservation steps" />;
+function Steps({ step, onPick }: { step: number; onPick?: (n: number) => void }) {
+  return <Stepper steps={['Dates & items', 'Your details', 'Pay']} current={step} label="Reservation steps" onPick={onPick} />;
 }
 
 function PickupLine({ icon, k, v, size = 30 }: { icon: AnyIconName; k: string; v: string; size?: number }) {
@@ -949,7 +949,17 @@ export function RentFlow(p: RentFlowProps) {
   return (
     <>
       <div style={{ marginBottom: 28 }}>
-        <Steps step={step} />
+        <Steps
+          step={step}
+          onPick={(n) => {
+            if (busy) return;
+            if (n === 1) router.push('/rent');
+            else if (n === 2 && step === 3) {
+              setStep(2);
+              window.scrollTo(0, 0);
+            } else if (n === step + 1) next();
+          }}
+        />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'var(--c-main)', gap: 40, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>

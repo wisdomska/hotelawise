@@ -14,7 +14,18 @@ const LINE = 'var(--step-line, rgba(0,0,99,0.16))';
 const EDGE = 'var(--step-edge, rgba(0,0,99,0.3))';
 const RING = 'var(--step-ring, rgba(0,0,99,0.14))';
 
-export function Stepper({ steps, current, label }: { steps: readonly string[]; current: number; label: string }) {
+/** `onPick(n)` makes the numbers clickable: earlier steps go back, the next one runs the same checks as Continue. */
+export function Stepper({
+  steps,
+  current,
+  label,
+  onPick,
+}: {
+  steps: readonly string[];
+  current: number;
+  label: string;
+  onPick?: (n: number) => void;
+}) {
   return (
     <nav aria-label={label} style={{ width: '100%' }}>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'flex-start' }}>
@@ -30,7 +41,22 @@ export function Stepper({ steps, current, label }: { steps: readonly string[]; c
             >
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                 <span
+                  {...(onPick && (done || n === current + 1)
+                    ? {
+                        role: 'button',
+                        tabIndex: 0,
+                        'aria-label': `${done ? 'Back to' : 'Go to'} step ${n}: ${name}`,
+                        onClick: () => onPick(n),
+                        onKeyDown: (e: React.KeyboardEvent) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onPick(n);
+                          }
+                        },
+                      }
+                    : {})}
                   style={{
+                    cursor: onPick && (done || n === current + 1) ? 'pointer' : 'default',
                     width: 32,
                     height: 32,
                     borderRadius: '50%',

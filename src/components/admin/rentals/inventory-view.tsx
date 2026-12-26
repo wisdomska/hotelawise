@@ -212,7 +212,7 @@ export function ItemModal({ item }: { item: ItemRow | null }) {
     <ModalFrame
       title={item ? 'Edit item' : 'Add a rental item'}
       sub={item ? 'Price changes apply to new reservations only.' : 'It appears on the rentals page as soon as you save.'}
-      steps={{ labels: ['Details', 'Price & stock'], idx: step }}
+      steps={{ labels: ['Details', 'Price & stock'], idx: step, go: setStep }}
       confirm={step === 0 ? 'Continue' : item ? 'Save item' : 'Add item'}
       onConfirm={next}
       busy={busy}
