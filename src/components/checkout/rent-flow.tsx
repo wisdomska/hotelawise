@@ -23,6 +23,9 @@ import { Turnstile } from '../site/turnstile';
 import { openPaystackPopup, PaySheet, type SheetState } from './pay-sheet';
 import { setRent, useRent } from './rent-store';
 
+// Packs are hidden at the owner's request until stock covers them (D-89); flip to bring them back.
+const SHOW_PACKS = false;
+
 export type RentItem = {
   slug: string;
   name: string;
@@ -383,96 +386,98 @@ export function RentFlow(p: RentFlowProps) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'var(--c-main)', gap: 40, alignItems: 'start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 32, minWidth: 0 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 30 }}>
-                  Packs <em style={{ fontWeight: 300 }}>(cheaper together)</em>
-                </h2>
-                <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.6)' }}>Adds everything at once. Adjust quantities after.</span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'var(--c3)', gap: 12 }}>
-                {p.packs.map((b) => {
-                  const full = Object.entries(b.items).reduce(
-                    (t, [slug, n]) => t + n * (p.items.find((i) => i.slug === slug)?.price ?? 0),
-                    0,
-                  );
-                  const shortSlug = loading ? undefined : Object.entries(b.items).find(([slug, n]) => freeOf(slug) < n)?.[0];
-                  const on = rent.packs.includes(b.name) && packFits(b, rent.cart);
-                  return (
-                    <div
-                      key={b.name}
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 12,
-                        padding: 18,
-                        borderRadius: 20,
-                        border: `1.5px solid ${on ? '#000063' : 'rgba(0,0,99,0.14)'}`,
-                        background: '#FFFFFF',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                        <span style={{ fontFamily: 'var(--font-serif)', fontSize: 24 }}>{b.name}</span>
-                        <span
-                          style={{
-                            fontFamily: mono,
-                            fontSize: 11,
-                            padding: '3px 8px',
-                            borderRadius: 999,
-                            background: '#F6E2B3',
-                            color: '#000063',
-                          }}
-                        >
-                          −{b.pctOff}%
-                        </span>
-                      </div>
-                      <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.7)' }}>{b.description}</span>
-                      <div style={{ display: 'flex', alignItems: 'baseline', fontFamily: mono, fontSize: 13 }}>
-                        <span style={{ textDecoration: 'line-through', color: 'rgba(0,0,58,0.62)' }}>{formatGhs(full)}</span>
-                        <span
-                          style={{
-                            flex: 1,
-                            borderBottom: '1.5px dotted rgba(0,0,58,0.35)',
-                            margin: '0 8px',
-                            transform: 'translateY(-4px)',
-                          }}
-                        />
-                        <span style={{ fontWeight: 500 }}>{formatGhs(Math.round(full * (1 - b.pctOff / 100)))} / day</span>
-                      </div>
-                      {shortSlug && (
-                        <span role="alert" style={{ fontSize: 12, color: '#B42318' }}>
-                          Not enough {p.items.find((i) => i.slug === shortSlug)?.name.toLowerCase()}s free on these dates for this pack.
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        disabled={!!shortSlug || on || loading}
-                        onClick={() => {
-                          setRent((s) => {
-                            const cart = { ...s.cart };
-                            for (const [slug, n] of Object.entries(b.items)) cart[slug] = Math.max(cart[slug] ?? 0, n);
-                            return { cart, packs: [...new Set([...s.packs, b.name])] };
-                          });
-                          notify(`${b.name} added to your reservation.`, `${b.pctOff}% off those items.`);
-                        }}
-                        className="aw-press"
+            {SHOW_PACKS && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 30 }}>
+                    Packs <em style={{ fontWeight: 300 }}>(cheaper together)</em>
+                  </h2>
+                  <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.6)' }}>Adds everything at once. Adjust quantities after.</span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'var(--c3)', gap: 12 }}>
+                  {p.packs.map((b) => {
+                    const full = Object.entries(b.items).reduce(
+                      (t, [slug, n]) => t + n * (p.items.find((i) => i.slug === slug)?.price ?? 0),
+                      0,
+                    );
+                    const shortSlug = loading ? undefined : Object.entries(b.items).find(([slug, n]) => freeOf(slug) < n)?.[0];
+                    const on = rent.packs.includes(b.name) && packFits(b, rent.cart);
+                    return (
+                      <div
+                        key={b.name}
                         style={{
-                          height: 44,
-                          borderRadius: 10,
-                          border: '1px solid #000063',
-                          background: on ? '#000063' : 'transparent',
-                          color: on ? '#F5F2EA' : '#000063',
-                          fontSize: 14,
-                          opacity: shortSlug ? 0.5 : 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 12,
+                          padding: 18,
+                          borderRadius: 20,
+                          border: `1.5px solid ${on ? '#000063' : 'rgba(0,0,99,0.14)'}`,
+                          background: '#FFFFFF',
                         }}
                       >
-                        {on ? 'Added to reservation ✓' : 'Add this pack'}
-                      </button>
-                    </div>
-                  );
-                })}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 24 }}>{b.name}</span>
+                          <span
+                            style={{
+                              fontFamily: mono,
+                              fontSize: 11,
+                              padding: '3px 8px',
+                              borderRadius: 999,
+                              background: '#F6E2B3',
+                              color: '#000063',
+                            }}
+                          >
+                            −{b.pctOff}%
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.7)' }}>{b.description}</span>
+                        <div style={{ display: 'flex', alignItems: 'baseline', fontFamily: mono, fontSize: 13 }}>
+                          <span style={{ textDecoration: 'line-through', color: 'rgba(0,0,58,0.62)' }}>{formatGhs(full)}</span>
+                          <span
+                            style={{
+                              flex: 1,
+                              borderBottom: '1.5px dotted rgba(0,0,58,0.35)',
+                              margin: '0 8px',
+                              transform: 'translateY(-4px)',
+                            }}
+                          />
+                          <span style={{ fontWeight: 500 }}>{formatGhs(Math.round(full * (1 - b.pctOff / 100)))} / day</span>
+                        </div>
+                        {shortSlug && (
+                          <span role="alert" style={{ fontSize: 12, color: '#B42318' }}>
+                            Not enough {p.items.find((i) => i.slug === shortSlug)?.name.toLowerCase()}s free on these dates for this pack.
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          disabled={!!shortSlug || on || loading}
+                          onClick={() => {
+                            setRent((s) => {
+                              const cart = { ...s.cart };
+                              for (const [slug, n] of Object.entries(b.items)) cart[slug] = Math.max(cart[slug] ?? 0, n);
+                              return { cart, packs: [...new Set([...s.packs, b.name])] };
+                            });
+                            notify(`${b.name} added to your reservation.`, `${b.pctOff}% off those items.`);
+                          }}
+                          className="aw-press"
+                          style={{
+                            height: 44,
+                            borderRadius: 10,
+                            border: '1px solid #000063',
+                            background: on ? '#000063' : 'transparent',
+                            color: on ? '#F5F2EA' : '#000063',
+                            fontSize: 14,
+                            opacity: shortSlug ? 0.5 : 1,
+                          }}
+                        >
+                          {on ? 'Added to reservation ✓' : 'Add this pack'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h2 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 30 }}>Everything, by the unit</h2>
