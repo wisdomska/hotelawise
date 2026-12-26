@@ -1,6 +1,7 @@
 'use client';
 // The settings/content form card from Admin.dc.html: fields in a grid, an
 // "unsaved changes" status, Discard and Save. Saves only what changed.
+import { Select } from '@/components/ui/select';
 import { useId, useState } from 'react';
 import type { ActionResult } from '@/lib/admin/result';
 import { Switch } from './page-parts';
@@ -165,20 +166,26 @@ function Field({
       {f.kind === 'toggle' ? (
         <Switch checked={!!value} disabled={ro || f.locked} label={f.label} onChange={() => onChange(!value)} />
       ) : f.kind === 'select' ? (
-        <select
-          id={id}
-          value={String(value ?? '')}
-          disabled={ro}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={err ? true : undefined}
-          style={{ ...inputBase, height: 40, padding: '0 8px', fontFamily: mono }}
-        >
-          {f.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        ro ? (
+          <input
+            id={id}
+            value={f.options.find((o) => o.value === value)?.label ?? String(value ?? '')}
+            readOnly
+            style={{ ...inputBase, height: 40, padding: '0 10px', fontFamily: mono }}
+          />
+        ) : (
+          <Select
+            id={id}
+            variant="compact"
+            ariaLabel={f.label}
+            value={String(value ?? '')}
+            options={f.options}
+            onChange={(v) => onChange(v)}
+            width="100%"
+            mono
+            error={!!err}
+          />
+        )
       ) : f.kind === 'area' ? (
         <textarea
           id={id}
