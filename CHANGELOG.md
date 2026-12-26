@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- The site is live at hotelawise.com; www and the old workers.dev address redirect there (D-79).
 - Rate rules: set a shortest and longest stay (in nights, weeks or months, such as 7 nights to 1 month), and apply a rule to several room types at once (D-78).
 - Policy documents: upload PDFs or Word files in Content › Policies; guests open them from the new Policies page, linked in the footer (D-77).
 - Admin: Standard Plus, Executive Plus and new tiers have their own beds, guests, bathroom and amenities, edited and added in the same two-step form as every room type (D-76).

@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-79 hotelawise.com is the site's address
+
+The production Worker is served on hotelawise.com and www.hotelawise.com (Workers custom domains, declared in `wrangler.jsonc`), and `APP_URL` is https://hotelawise.com, so sign-in, emails, payment return links, the sitemap and robots.txt use it. Pages on www or the old workers.dev address redirect permanently to the same path on hotelawise.com. `/api/` is not redirected on any host, so the Paystack webhook keeps working at its workers.dev URL until it is changed in the Paystack dashboard.
+
 ## D-78 Rate rules: a stay-length range and several room types
 
 Any rate rule (set dates, weekends or long stays) can be limited to a stay length: a shortest and a longest stay, each entered in nights, weeks or months (a month counts as 30 nights), such as 7 nights to 1 month. Blank means no limit; a long-stay rule still needs a shortest stay of 2 nights or more. The longest stay is a new `rate_rules.max_nights` column (migration 0016). A rule can cover any number of room types: "Which rooms?" lets you pick several (the styled dropdown gained a pick-several mode), and "All rooms" clears the rest. Migration 0016 also puts the Plus tiers' names back in Title Case wherever they are stored as "Standard plus" or "Executive plus".
