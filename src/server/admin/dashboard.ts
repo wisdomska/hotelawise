@@ -11,18 +11,29 @@ import type { AnyDb } from '@/server/services/holds';
 export type Series = { days: IsoDate[]; rooms: number[]; rentals: number[]; occupancy: number[] };
 
 const LIVE = `('confirmed','checked_in','checked_out','pending_payment')`;
+/** Refunds whose money has gone back (or is on its way) to the guest. */
+export const REFUND_OUT = sql.raw(`('processing','refunded','manual_refunded')`);
 
 export async function last30(db: AnyDb, today: IsoDate): Promise<Series> {
   const from = addDays(today, -29);
   const days = Array.from({ length: 30 }, (_, i) => addDays(from, i));
   const [money, occ, [{ n: roomCount } = { n: 0 }]] = await Promise.all([
     db.execute(sql`
-      select (p.paid_at at time zone 'UTC')::date::text as day,
-             sum(case when p.booking_id is not null then p.amount_pesewas else 0 end)::int as rooms,
-             sum(case when p.order_id is not null then p.amount_pesewas else 0 end)::int as rentals
-        from payments p
-       where p.status = 'success' and p.paid_at >= ${from}::date and p.paid_at < ${addDays(today, 1)}::date
-       group by 1`),
+      select day::text as day,
+             sum(case when booking_id is not null then amount else 0 end)::int as rooms,
+             sum(case when order_id is not null then amount else 0 end)::int as rentals
+        from (
+          select (p.paid_at at time zone 'UTC')::date as day, p.booking_id, p.order_id, p.amount_pesewas as amount
+            from payments p
+           where p.status = 'success' and p.paid_at >= ${from}::date and p.paid_at < ${addDays(today, 1)}::date
+          union all
+          -- Money sent back comes off the day it went out (D-94).
+          select (r.updated_at at time zone 'UTC')::date, p.booking_id, p.order_id, -r.amount_pesewas
+            from refunds r join payments p on p.id = r.payment_id
+           where r.status in ${REFUND_OUT} and r.updated_at >= ${from}::date and r.updated_at < ${addDays(today, 1)}::date
+        ) m
+       group by day
+       order by day`),
     db.execute(
       sql.raw(`
       select d::date::text as day, count(distinct b.room_id)::int as n

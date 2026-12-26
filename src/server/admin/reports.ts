@@ -6,7 +6,7 @@ import { SOURCE, type Source } from '@/lib/admin/labels';
 import { addDays, type IsoDate } from '@/lib/dates';
 import { rowsOf } from '@/server/db/rows';
 import type { AnyDb } from '@/server/services/holds';
-import { last30 } from './dashboard';
+import { last30, REFUND_OUT } from './dashboard';
 
 const LIVE = sql.raw(`('confirmed','checked_in','checked_out','pending_payment')`);
 
@@ -18,18 +18,28 @@ export async function roomsReport(d: AnyDb, today: IsoDate) {
     // Room-nights sold in the window, and the room charge for them (total spread evenly over the stay).
     d.execute(sql`
       select coalesce(sum(n), 0)::int as nights,
-             coalesce(sum(n * (b.subtotal_pesewas - b.discount_pesewas)::numeric / (b.check_out - b.check_in)), 0)::bigint as revenue
+             coalesce(sum(n * greatest(0, b.subtotal_pesewas - b.discount_pesewas - rf.amt)::numeric / (b.check_out - b.check_in)), 0)::bigint as revenue
         from bookings b,
-             lateral (select greatest(0, least(b.check_out, ${end}::date) - greatest(b.check_in, ${from}::date)) as n) x
+             lateral (select greatest(0, least(b.check_out, ${end}::date) - greatest(b.check_in, ${from}::date)) as n) x,
+             -- What was refunded on the booking comes off its room charge (D-94).
+             lateral (select coalesce(sum(r.amount_pesewas), 0) as amt from refunds r join payments p on p.id = r.payment_id
+                       where p.booking_id = b.id and r.status in ${REFUND_OUT}) rf
        where b.status in ${LIVE} and b.check_in < ${end}::date and b.check_out > ${from}::date`),
     d.execute(sql`
-      select t.name, t.position, coalesce(sum(p.amount_pesewas), 0)::bigint as amount
+      select t.name, t.position,
+             (coalesce(sum(p.amount_pesewas), 0)
+              - coalesce((select sum(r.amount_pesewas) from refunds r
+                            join payments rp on rp.id = r.payment_id
+                            join bookings rb on rb.id = rp.booking_id
+                            join rate_variants rv on rv.id = rb.rate_variant_id
+                           where rv.room_type_id = t.id and r.status in ${REFUND_OUT}
+                             and r.updated_at >= ${from}::date and r.updated_at < ${end}::date), 0))::bigint as amount
         from room_types t
         left join rate_variants v on v.room_type_id = t.id
         left join bookings b on b.rate_variant_id = v.id
         left join payments p on p.booking_id = b.id and p.status = 'success'
                             and p.paid_at >= ${from}::date and p.paid_at < ${end}::date
-       group by t.name, t.position
+       group by t.id, t.name, t.position
        order by t.position`),
     d.execute(sql`
       select source, count(*)::int as n from bookings
@@ -68,8 +78,13 @@ export async function rentalsReport(d: AnyDb, today: IsoDate) {
              and o.starts <= g.day::date and o.ends >= g.day::date) u
         cross join lateral (select coalesce(sum(stock_total), 0) as stock from rental_items where not archived) st`),
     d.execute(sql`
-      select count(*)::int as n, coalesce(sum(total_pesewas - deposit_pesewas), 0)::bigint as hire
-        from rental_orders where status <> 'cancelled' and created_at >= ${from}::date and created_at < ${end}::date`),
+      select count(*)::int as n,
+             -- Deposits aren't hire; a refund beyond the deposit comes off the hire (D-94).
+             coalesce(sum(greatest(0, o.total_pesewas - o.deposit_pesewas - greatest(0, rf.amt - o.deposit_pesewas))), 0)::bigint as hire
+        from rental_orders o,
+             lateral (select coalesce(sum(r.amount_pesewas), 0) as amt from refunds r join payments p on p.id = r.payment_id
+                       where p.order_id = o.id and r.status in ${REFUND_OUT}) rf
+       where o.status <> 'cancelled' and o.created_at >= ${from}::date and o.created_at < ${end}::date`),
     d.execute(sql`
       select i.name, coalesce(sum(l.qty * l.days), 0)::int as unit_days
         from order_lines l

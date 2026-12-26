@@ -330,3 +330,24 @@ describe('Extras from a file (D-93)', () => {
     expect(list.find((i) => i.name === 'Club beer')).toMatchObject({ price: 1300, stock: 4 });
   });
 });
+
+describe('refunds come off revenue (D-94)', () => {
+  it('nets a desk refund out of the daily series and the cash-up', async () => {
+    const { issueRefund } = await import('@/server/admin/refunds');
+    const { last30 } = await import('@/server/admin/dashboard');
+    const { cashUp } = await import('@/server/admin/payments');
+    const { todayInAccra } = await import('@/lib/dates');
+    const now = new Date();
+    const today = todayInAccra(now);
+    const { ref } = await book('102', '2027-09-10');
+    const b = await bookingDetail(h.db, ref);
+    await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'cash', txn: '' }, now);
+    const before = await last30(h.db, today);
+    const [row] = await h.db.select({ id: s.bookings.id }).from(s.bookings).where(eq(s.bookings.ref, ref));
+    await issueRefund(h.db, desk, { target: { bookingId: row!.id }, label: ref, amount: 2000, reason: 'Left early' });
+    const after = await last30(h.db, today);
+    expect(after.rooms.at(-1)).toBe(before.rooms.at(-1)! - 2000);
+    const cash = await cashUp(h.db, today);
+    expect(cash.find((x) => x.method === 'Refunds')).toMatchObject({ channel: 'Desk', amount: -2000 });
+  });
+});

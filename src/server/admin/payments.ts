@@ -7,6 +7,7 @@ import { addDays, type IsoDate } from '@/lib/dates';
 import { METHOD, REFUND_STATUS, type Method } from '@/lib/admin/labels';
 import { rowsOf } from '@/server/db/rows';
 import type { AnyDb } from '@/server/services/holds';
+import { REFUND_OUT } from './dashboard';
 
 export const TX_PAGE = 8;
 
@@ -179,9 +180,15 @@ export async function cashUp(db: AnyDb, day: IsoDate): Promise<CashUpRow[]> {
        and coalesce(p.paid_at, p.created_at) >= ${day}::date
        and coalesce(p.paid_at, p.created_at) < ${addDays(day, 1)}::date
      group by 1, 2
+     union all
+    -- Refunds sent that day, as a minus line per channel: by hand at the desk, or back through Paystack (D-94).
+    select 'refund', case when r.status = 'manual_refunded' then 'desk' else 'paystack' end, count(*)::int, -sum(r.amount_pesewas)::int
+      from refunds r
+     where r.status in ${REFUND_OUT} and r.updated_at >= ${day}::date and r.updated_at < ${addDays(day, 1)}::date
+     group by 1, 2
      order by 2, 4 desc`);
   return rowsOf<{ method: string | null; channel: string; n: number; amount: number }>(r).map((x) => ({
-    method: methodLabel(x.method, x.channel),
+    method: x.method === 'refund' ? 'Refunds' : methodLabel(x.method, x.channel),
     channel: x.channel === 'desk' ? 'Desk' : 'Paystack',
     n: Number(x.n),
     amount: Number(x.amount),

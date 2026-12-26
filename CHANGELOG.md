@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Refunds now come off revenue on the dashboard, in Reports and in the day’s cash-up (D-94).
 - Extras: upload items from a CSV or Excel file, with a preview of what’s new and what changes, alongside adding them one by one (D-93).
 - “Create and check in” works with “Not paid yet”: the payment window opens next and the guest is checked in once it’s paid; the bookings list shows the newest booking first (D-92).
 - Recording a payment no longer asks for a password; refunds still do, and only Super Admins and refund-enabled staff types (Supervisor) can refund (D-91).
