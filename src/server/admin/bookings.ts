@@ -35,6 +35,9 @@ export type BookingRow = {
   source: Source;
   total: number;
   paid: number;
+  /** Exact desk check-in and check-out times, ISO (D-80). */
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
 };
 
 const rowSelect = {
@@ -49,6 +52,8 @@ const rowSelect = {
   source: s.bookings.source,
   total: s.bookings.totalPesewas,
   paid: s.bookings.paidPesewas,
+  checkedInAt: s.bookings.checkedInAt,
+  checkedOutAt: s.bookings.checkedOutAt,
 };
 
 function baseRows(db: AnyDb) {
@@ -74,6 +79,8 @@ function toRow(r: Awaited<ReturnType<ReturnType<typeof baseRows>['execute']>>[nu
     source: r.source,
     total: r.total,
     paid: r.paid,
+    checkedInAt: r.checkedInAt ? new Date(r.checkedInAt).toISOString() : null,
+    checkedOutAt: r.checkedOutAt ? new Date(r.checkedOutAt).toISOString() : null,
   };
 }
 
@@ -436,7 +443,7 @@ export async function checkInBooking(db: AnyDb, by: Who, ref: string, now = new 
     if (!['confirmed', 'pending_payment'].includes(b.status))
       throw new BookingStateError(`This booking is ${label(b.status).toLowerCase()}.`);
     if (b.checkIn > todayInAccra(now)) throw new BookingStateError('Guests can check in from their arrival day.');
-    await tx.update(s.bookings).set({ status: 'checked_in' }).where(eq(s.bookings.id, b.id));
+    await tx.update(s.bookings).set({ status: 'checked_in', checkedInAt: now }).where(eq(s.bookings.id, b.id));
     await audit(tx, {
       actor: by,
       action: 'Checked in',
@@ -450,13 +457,13 @@ export async function checkInBooking(db: AnyDb, by: Who, ref: string, now = new 
   });
 }
 
-export async function checkOutBooking(db: AnyDb, by: Who, ref: string) {
+export async function checkOutBooking(db: AnyDb, by: Who, ref: string, now = new Date()) {
   return db.transaction(async (tx) => {
     const b = await lockByRef(tx, ref);
     if (b.status !== 'checked_in') throw new BookingStateError('Only checked-in guests can check out.');
     if (b.paidPesewas < b.totalPesewas)
       throw new BookingStateError(`${formatGhs(b.totalPesewas - b.paidPesewas)} is still due. Take payment first.`);
-    await tx.update(s.bookings).set({ status: 'checked_out' }).where(eq(s.bookings.id, b.id));
+    await tx.update(s.bookings).set({ status: 'checked_out', checkedOutAt: now }).where(eq(s.bookings.id, b.id));
     // Nights not used go back on sale; the room needs cleaning before the next guest.
     await tx.update(s.roomAllocations).set({ active: false }).where(eq(s.roomAllocations.bookingId, b.id));
     if (b.roomId) await tx.update(s.rooms).set({ status: 'cleaning' }).where(eq(s.rooms.id, b.roomId));
@@ -480,7 +487,7 @@ export async function undoCheckIn(db: AnyDb, by: Who, ref: string, reason: strin
     if (b.status !== 'checked_in') throw new BookingStateError('This guest isn’t checked in.');
     await tx
       .update(s.bookings)
-      .set({ status: b.paidPesewas > 0 || b.payMode === 'at_hotel' ? 'confirmed' : 'pending_payment' })
+      .set({ status: b.paidPesewas > 0 || b.payMode === 'at_hotel' ? 'confirmed' : 'pending_payment', checkedInAt: null })
       .where(eq(s.bookings.id, b.id));
     await audit(tx, {
       actor: by,

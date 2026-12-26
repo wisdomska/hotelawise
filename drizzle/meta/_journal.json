@@ -120,6 +120,13 @@
       "when": 1798306142588,
       "tag": "0016_rule_stay_length",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798306202588,
+      "tag": "0017_checkin_times",
+      "breakpoints": true
     }
   ]
 }

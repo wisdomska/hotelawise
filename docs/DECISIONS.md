@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-80 Exact check-in and check-out times
+
+The front desk's Check in and Check out actions record the exact time (`bookings.checked_in_at`, `checked_out_at`, migration 0017); Undo check-in clears it. The booking details show them in Accra time, and the bookings export has both columns. Content › Photos no longer lists the retired "Venues page" photos (venue photos are set in Venues & enquiries › Venues); migration 0017 moves a photo that was put there to the home page's Venues banner and to that venue's own photo, where either still has the original.
+
 ## D-79 hotelawise.com is the site's address
 
 The production Worker is served on hotelawise.com and www.hotelawise.com (Workers custom domains, declared in `wrangler.jsonc`), and `APP_URL` is https://hotelawise.com, so sign-in, emails, payment return links, the sitemap and robots.txt use it. Pages on www or the old workers.dev address redirect permanently to the same path on hotelawise.com. `/api/` is not redirected on any host, so the Paystack webhook keeps working at its workers.dev URL until it is changed in the Paystack dashboard.

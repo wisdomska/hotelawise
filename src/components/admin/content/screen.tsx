@@ -222,7 +222,7 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
     note: 'Large photos look best at least 1600 px wide. We resize uploads for you.',
     slots: [
       ['hero', 'Hero (top of the home page)'],
-      ['events', 'Venues banner'],
+      ['events', 'Venues banner (home page, above “Spaces for your needs”)'],
       ['testimonial', 'Testimonial'],
       ['footer', 'Footer (every page)'],
     ],
@@ -275,14 +275,6 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
       ['rental.canopies', 'Canopies', 'contain'],
       ['rental.tables', 'Tables', 'contain'],
       ['rental.chairs', 'Chairs', 'contain'],
-    ],
-  },
-  {
-    title: 'Venues page',
-    note: '',
-    slots: [
-      ['venue.0', "Shops' Compound"],
-      ['venue.1', 'Top Floor Conference Room'],
     ],
   },
   {

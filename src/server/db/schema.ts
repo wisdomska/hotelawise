@@ -350,6 +350,9 @@ export const bookings = pgTable(
     notes: text('notes').notNull().default(''),
     createdBy: text('created_by').references(() => user.id),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    /** When the front desk actually checked the guest in and out (D-80). */
+    checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
+    checkedOutAt: timestamp('checked_out_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -16,7 +16,7 @@ vi.mock('@/server/services/notify', () => notify);
 
 const { releaseUnpaidPickups, sendReminders } = await import('@/server/services/reminders');
 const { housekeeping } = await import('@/server/services/housekeeping');
-const { createDeskBooking } = await import('@/server/admin/bookings');
+const { createDeskBooking, checkInBooking, checkOutBooking, recordBookingPayment, bookingDetail } = await import('@/server/admin/bookings');
 const { placeRentalOrder } = await import('@/server/services/rentals');
 const { freshDb } = await import('./db');
 
@@ -162,5 +162,19 @@ describe('02:00 housekeeping', () => {
     expect((await h.db.select().from(s.rateLimits)).map((r) => r.key)).toEqual(['live']);
     expect((await h.db.select().from(s.session)).map((r) => r.id)).toEqual(['s-live']);
     expect(await h.db.select().from(s.loginEvents)).toHaveLength(1);
+  });
+});
+
+describe('desk check-in and check-out times (D-80)', () => {
+  it('records the exact check-in and check-out times', async () => {
+    const { ref } = await book('102', '2027-03-20');
+    const inAt = new Date('2027-03-20T13:42:00Z');
+    await checkInBooking(h.db, desk, ref, inAt);
+    const b = await bookingDetail(h.db, ref);
+    await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'cash', txn: '' }, inAt);
+    const outAt = new Date('2027-03-21T10:05:00Z');
+    await checkOutBooking(h.db, desk, ref, outAt);
+    const done = await bookingDetail(h.db, ref);
+    expect(done).toMatchObject({ checkedInAt: inAt.toISOString(), checkedOutAt: outAt.toISOString() });
   });
 });

@@ -30,6 +30,18 @@ function useLoad<T>(load: () => Promise<T | null>, deps: unknown[]) {
   return data;
 }
 
+/** "26 Dec 2026, 14:32" in Accra time. */
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', {
+    timeZone: 'Africa/Accra',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
 export function BookingDrawer({ spec }: { spec: { ref: string } }) {
   const { closeDrawer, version } = useAdmin();
   const actions = useBookingActions();
@@ -52,6 +64,9 @@ export function BookingDrawer({ spec }: { spec: { ref: string } }) {
         { k: 'Dates', v: `${formatDayMonth(b.checkIn)} → ${formatDayMonth(b.checkOut)} · ${b.nights} night${b.nights > 1 ? 's' : ''}` },
         { k: 'Guests', v: String(b.guests) },
         { k: 'Arrival', v: b.arrivalHour != null ? `Around ${String(b.arrivalHour).padStart(2, '0')}:00` : 'Not given' },
+        // Exact desk times (D-80), in Accra time.
+        ...(b.checkedInAt ? [{ k: 'Checked in', v: stamp(b.checkedInAt), mono: true }] : []),
+        ...(b.checkedOutAt ? [{ k: 'Checked out', v: stamp(b.checkedOutAt), mono: true }] : []),
         ...(b.requests ? [{ k: 'Requests', v: b.requests }] : []),
       ]}
       sections={[
