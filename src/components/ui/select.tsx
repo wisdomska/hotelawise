@@ -24,6 +24,8 @@ export type SelectProps = {
   dark?: boolean;
   name?: string;
   id?: string;
+  /** Pick several: `value` is the picked values joined with commas, and the panel stays open. */
+  multiple?: boolean;
 };
 
 const EASE = 'cubic-bezier(0.23,1,0.32,1)';
@@ -40,7 +42,10 @@ export function Select(p: SelectProps) {
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState<Pos | null>(null);
   const listId = useId();
-  const cur = opts.find((o) => o.value === p.value);
+  const picked = p.multiple ? new Set(p.value.split(',').filter(Boolean)) : null;
+  const isSel = (o: Opt) => (picked ? picked.has(o.value) : o.value === p.value);
+  const curs = opts.filter(isSel);
+  const cur = curs.length ? { label: curs.map((o) => o.label).join(', ') } : undefined;
   useScrollLock(open && sheet);
 
   const place = useCallback(() => {
@@ -68,7 +73,7 @@ export function Select(p: SelectProps) {
     setActive(
       Math.max(
         0,
-        opts.findIndex((o) => o.value === p.value),
+        opts.findIndex((o) => isSel(o)),
       ),
     );
     setPos(null);
@@ -79,6 +84,18 @@ export function Select(p: SelectProps) {
     if (refocus) trigRef.current?.focus();
   };
   const pick = (o: Opt) => {
+    if (picked) {
+      const next = new Set(picked);
+      if (next.has(o.value)) next.delete(o.value);
+      else next.add(o.value);
+      p.onChange(
+        opts
+          .filter((x) => next.has(x.value))
+          .map((x) => x.value)
+          .join(','),
+      );
+      return;
+    }
     p.onChange(o.value);
     close(true);
   };
@@ -283,6 +300,7 @@ export function Select(p: SelectProps) {
               ref={panelRef}
               id={listId}
               role="listbox"
+              aria-multiselectable={p.multiple || undefined}
               aria-label={p.ariaLabel ?? p.label ?? 'Choose'}
               aria-activedescendant={`${listId}-${active}`}
               tabIndex={-1}
@@ -298,7 +316,7 @@ export function Select(p: SelectProps) {
                 </div>
               )}
               {opts.map((o, i) => {
-                const sel = o.value === p.value;
+                const sel = isSel(o);
                 return (
                   <div
                     key={o.value}

@@ -319,7 +319,9 @@ export function AreaField(p: Base & { value: string; onChange: (v: string) => vo
   );
 }
 
-export function SelectField(p: Base & { value: string; onChange: (v: string) => void; options: readonly SelectOption[] }) {
+export function SelectField(
+  p: Base & { value: string; onChange: (v: string) => void; options: readonly SelectOption[]; multiple?: boolean },
+) {
   return (
     <Wrap {...p}>
       <Select
@@ -330,6 +332,7 @@ export function SelectField(p: Base & { value: string; onChange: (v: string) => 
         onChange={p.onChange}
         width="100%"
         error={!!p.err}
+        multiple={p.multiple}
       />
     </Wrap>
   );

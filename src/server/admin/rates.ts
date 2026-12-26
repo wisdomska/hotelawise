@@ -304,8 +304,11 @@ export type RuleInput = {
   kind: 'range' | 'weekend' | 'longstay';
   from: string | null; // MM-DD
   to: string | null;
+  /** Stay length in nights (D-78); null = no limit. A long-stay rule needs a minimum. */
   minNights: number | null;
-  rooms: string; // 'all' or a variant code
+  maxNights: number | null;
+  /** 'all', or one or more variant codes. */
+  rooms: string[];
   direction: 'up' | 'down';
   unit: 'pct' | 'ghs';
   amount: number; // percent, or pesewas
@@ -325,8 +328,9 @@ export async function saveRule(db: AnyDb, by: Who, id: string | null, input: Rul
     kind: input.kind,
     monthDayFrom: input.kind === 'range' ? input.from : null,
     monthDayTo: input.kind === 'range' ? input.to : null,
-    minNights: input.kind === 'longstay' ? input.minNights : null,
-    appliesTo: input.rooms === 'all' ? null : [input.rooms],
+    minNights: input.minNights,
+    maxNights: input.maxNights,
+    appliesTo: !input.rooms.length || input.rooms.includes('all') ? null : input.rooms,
     direction: input.direction,
     unit: input.unit,
     amount: input.amount,

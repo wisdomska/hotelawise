@@ -10,13 +10,14 @@ export async function GET(req: Request) {
   const file = (name: string) => `hotelawise-${name}-${todayInAccra()}`;
   if (tab === 'Rate rules')
     return csvDownload(req, ['rooms.view', 'exports.download'], 'Rate rules', file('rate-rules'), async (d) => [
-      ['Rule', 'Kind', 'From', 'To', 'Min nights', 'Rooms', 'Change', 'Active'],
+      ['Rule', 'Kind', 'From', 'To', 'Min nights', 'Max nights', 'Rooms', 'Change', 'Active'],
       ...(await listRules(d)).map((r) => [
         r.name,
         r.kind,
         r.monthDayFrom,
         r.monthDayTo,
         r.minNights,
+        r.maxNights,
         r.appliesTo?.join(' ') || 'all',
         ruleChange(r),
         r.active ? 'yes' : 'no',

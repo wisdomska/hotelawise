@@ -67,6 +67,7 @@ export async function loadPricing(db: AnyDb): Promise<PricingContext> {
       from: r.monthDayFrom,
       to: r.monthDayTo,
       minNights: r.minNights,
+      maxNights: r.maxNights,
       appliesTo: r.appliesTo?.length ? (r.appliesTo as VariantCode[]) : 'all',
       direction: r.direction,
       unit: r.unit,

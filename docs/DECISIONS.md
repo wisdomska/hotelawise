@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-78 Rate rules: a stay-length range and several room types
+
+Any rate rule (set dates, weekends or long stays) can be limited to a stay length: a shortest and a longest stay, each entered in nights, weeks or months (a month counts as 30 nights), such as 7 nights to 1 month. Blank means no limit; a long-stay rule still needs a shortest stay of 2 nights or more. The longest stay is a new `rate_rules.max_nights` column (migration 0016). A rule can cover any number of room types: "Which rooms?" lets you pick several (the styled dropdown gained a pick-several mode), and "All rooms" clears the rest. Migration 0016 also puts the Plus tiers' names back in Title Case wherever they are stored as "Standard plus" or "Executive plus".
+
 ## D-77 Policy documents
 
 Staff upload policy documents (PDF or Word, up to 10 MB) in Content › Policies: title, an optional short description, show/hide, reorder, replace the file, delete. Guests find them at /policies, linked in the footer, the sitemap and the admin's page list. PDFs open in the browser; Word files download. Each file is stored base64-encoded in a new `policy_documents` table (migration 0015), so it needs no extra storage service and stays on the free plans; the type is checked by extension and by the file's first bytes. Uploads go through a server action, whose body limit is raised to 12 MB.

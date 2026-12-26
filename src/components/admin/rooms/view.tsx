@@ -30,6 +30,7 @@ import {
   BlackoutModal,
   PromoModal,
   roomsLabel,
+  stayLabel,
   RoomTypeModal,
   RuleModal,
   TypeRoomsModal,
@@ -50,12 +51,15 @@ type Props = {
 
 const md = (v: string | null) =>
   v ? new Date(`2000-${v}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }) : '';
-const ruleWhen = (r: RuleSpec) =>
-  r.kind === 'weekend'
-    ? 'Fri and Sat nights'
-    : r.kind === 'longstay'
-      ? `Stays of ${r.minNights}+ nights`
+const ruleWhen = (r: RuleSpec) => {
+  const stay = stayLabel(r.minNights, r.maxNights);
+  if (r.kind === 'longstay') return stay.charAt(0).toUpperCase() + stay.slice(1);
+  const when =
+    r.kind === 'weekend'
+      ? 'Fri and Sat nights'
       : (r.monthDayFrom === r.monthDayTo ? md(r.monthDayFrom) : `${md(r.monthDayFrom)} – ${md(r.monthDayTo)}`) + ', every year';
+  return stay ? `${when}, ${stay}` : when;
+};
 const ruleChange = (r: RuleSpec) =>
   (r.direction === 'down' ? '−' : '+') + (r.unit === 'pct' ? `${r.amount}%` : `${formatGhs(r.amount)} a night`);
 const promoWhat = (p: PromoSpec) =>
@@ -286,7 +290,7 @@ export function RoomsView(p: Props) {
               cells: [
                 c(r.name),
                 editable(c(ruleWhen(r)), 'When', at('When does it apply'), sup),
-                editable(c(roomsLabel(r.appliesTo?.[0], p.types)), 'Rooms', at('Which rooms'), sup),
+                editable(c(roomsLabel(r.appliesTo, p.types), 'wrap'), 'Rooms', at('Which rooms'), sup),
                 editable(c(ruleChange(r), 'num'), 'Price change', at('Raise or lower'), sup),
                 c(r.active ? 'Active' : 'Paused', 'chip'),
               ],

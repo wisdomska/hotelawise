@@ -79,14 +79,15 @@ describe('rooms & rates', () => {
       kind: 'range',
       from: '04-01',
       to: '04-07',
-      minNights: null,
-      rooms: 'EXE',
+      minNights: 7,
+      maxNights: 30,
+      rooms: ['EXE', 'VIP'],
       direction: 'up',
       unit: 'pct',
       amount: 20,
     });
     const [rule] = await R.listRules(h.db);
-    expect(rule).toMatchObject({ name: 'Easter', appliesTo: ['EXE'], active: true });
+    expect(rule).toMatchObject({ name: 'Easter', appliesTo: ['EXE', 'VIP'], minNights: 7, maxNights: 30, active: true });
     expect(R.ruleChange(rule!)).toBe('+20%');
     expect(await R.toggleRule(h.db, who, rule!.id)).toEqual({ name: 'Easter', active: false });
     await R.deleteRule(h.db, who, rule!.id);

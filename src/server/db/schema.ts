@@ -238,6 +238,8 @@ export const rateRules = pgTable(
     monthDayFrom: text('month_day_from'), // "MM-DD"
     monthDayTo: text('month_day_to'),
     minNights: smallint('min_nights'),
+    /** Longest stay the rule applies to (D-78); null = no limit. */
+    maxNights: smallint('max_nights'),
     appliesTo: text('applies_to').array(), // null = all variants
     direction: text('direction', { enum: ['up', 'down'] }).notNull(),
     unit: text('unit', { enum: ['pct', 'ghs'] }).notNull(),

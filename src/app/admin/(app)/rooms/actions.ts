@@ -110,6 +110,8 @@ export async function saveRuleAction(raw: {
   from: string;
   to: string;
   minNights: string;
+  maxNights: string;
+  /** 'all', or variant codes joined with commas. */
   rooms: string;
   direction: string;
   unit: string;
@@ -120,8 +122,14 @@ export async function saveRuleAction(raw: {
   const unit = z.enum(['pct', 'ghs']).parse(raw.unit);
   const errs: Record<string, string> = {};
   if (raw.name.trim().length < 2) errs.name = 'Give the rule a name.';
-  const minNights = Math.floor(Number(raw.minNights));
-  if (kind === 'longstay' && !(minNights >= 2)) errs.minNights = 'Enter 2 nights or more.';
+  // Stay length (D-78): blank means no limit; a long-stay rule needs a minimum.
+  const nightsOf = (v: string) => (v.trim() === '' ? null : Math.floor(Number(v)));
+  const minNights = nightsOf(raw.minNights);
+  const maxNights = nightsOf(raw.maxNights);
+  if (minNights !== null && !(minNights >= 1 && minNights <= 365)) errs.minNights = 'Enter 1 to 365 nights.';
+  else if (kind === 'longstay' && !(minNights && minNights >= 2)) errs.minNights = 'Enter 2 nights or more.';
+  if (maxNights !== null && !(maxNights >= 1 && maxNights <= 365)) errs.maxNights = 'Enter 1 to 365 nights.';
+  else if (maxNights !== null && minNights !== null && maxNights < minNights) errs.maxNights = 'Make it at least the minimum.';
   if (kind === 'range') {
     if (!isIsoDate(raw.from)) errs.from = 'Pick a date.';
     if (!isIsoDate(raw.to)) errs.to = 'Pick a date.';
@@ -139,8 +147,9 @@ export async function saveRuleAction(raw: {
         kind,
         from: kind === 'range' ? md.parse(raw.from.slice(5)) : null,
         to: kind === 'range' ? md.parse(raw.to.slice(5)) : null,
-        minNights: kind === 'longstay' ? minNights : null,
-        rooms: roomsField.parse(raw.rooms),
+        minNights: minNights && minNights > 1 ? minNights : null,
+        maxNights,
+        rooms: z.array(roomsField).min(1).max(20).parse(raw.rooms.split(',').filter(Boolean)),
         direction,
         unit,
         amount: unit === 'pct' ? Math.round(v) : Math.round(v * 100),

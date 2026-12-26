@@ -118,3 +118,19 @@ describe('applyPromo', () => {
     expect(applyPromo('EXEONLY', promos, { ...ctx, variant: 'EXE_PLUS' })).toMatchObject({ ok: true, discount: 4500, label: '10% off' });
   });
 });
+
+describe('stay length on rate rules (D-78)', () => {
+  const month: RateRule = { ...rules[2]!, minNights: 7, maxNights: 30, appliesTo: ['STD', 'VIP'] };
+  it('applies only between the shortest and longest stay', () => {
+    expect(ruleApplies(month, '2026-05-04', 'STD', 6)).toBe(false);
+    expect(ruleApplies(month, '2026-05-04', 'STD', 7)).toBe(true);
+    expect(ruleApplies(month, '2026-05-04', 'VIP', 30)).toBe(true);
+    expect(ruleApplies(month, '2026-05-04', 'STD', 31)).toBe(false);
+    expect(ruleApplies(month, '2026-05-04', 'TWN', 10)).toBe(false);
+  });
+  it('limits a weekend rule to short stays', () => {
+    const short: RateRule = { ...rules[1]!, appliesTo: 'all', maxNights: 3 };
+    expect(ruleApplies(short, '2026-05-01', 'STD', 2)).toBe(true); // a Friday
+    expect(ruleApplies(short, '2026-05-01', 'STD', 4)).toBe(false);
+  });
+});

@@ -21,8 +21,40 @@ import { AreaField, ConfirmModal, DateField, FieldGrid, Lines, ModalFrame, Selec
 import { useAction } from '../use-action';
 
 /** "All rooms" or a room type's name, for rules and promo codes (types come from the database, D-66). */
-export const roomsLabel = (v: string | null | undefined, types: readonly { code: string; name: string }[] = []) =>
-  !v || v === 'all' ? 'All rooms' : (types.find((t) => t.code === v)?.name ?? v);
+export const roomsLabel = (v: string | readonly string[] | null | undefined, types: readonly { code: string; name: string }[] = []) => {
+  const codes = (typeof v === 'string' ? [v] : (v ?? [])).filter((x) => x && x !== 'all');
+  return codes.length ? codes.map((c) => types.find((t) => t.code === c)?.name ?? c).join(', ') : 'All rooms';
+};
+
+/* Stay length in nights, entered as nights, weeks or months (a month counts as 30 nights) (D-78). */
+const UNITS = [
+  { value: 'nights', label: 'Nights', n: 1 },
+  { value: 'weeks', label: 'Weeks', n: 7 },
+  { value: 'months', label: 'Months', n: 30 },
+] as const;
+const asUnit = (nights: number | null | undefined): [string, string] =>
+  !nights
+    ? ['', 'nights']
+    : nights % 30 === 0
+      ? [String(nights / 30), 'months']
+      : nights % 7 === 0
+        ? [String(nights / 7), 'weeks']
+        : [String(nights), 'nights'];
+const toNights = (v: string, unit: string) => {
+  if (v.trim() === '') return '';
+  const n = Number(v);
+  return Number.isFinite(n) ? String(Math.round(n * (UNITS.find((u) => u.value === unit)?.n ?? 1))) : 'x';
+};
+export const stayLabel = (min: number | null | undefined, max: number | null | undefined) => {
+  const one = (n: number) => {
+    const [v, u] = asUnit(n);
+    return `${v} ${Number(v) === 1 ? u.slice(0, -1) : u}`;
+  };
+  if (min && max) return min === max ? `stays of ${one(min)}` : `stays of ${one(min)} to ${one(max)}`;
+  if (min) return `stays of ${one(min)} or more`;
+  if (max) return `stays of up to ${one(max)}`;
+  return '';
+};
 function useRoomOpts() {
   const o = useRoomTypes();
   return [{ value: 'all', label: 'All rooms' }, ...(o?.types ?? [])];
@@ -162,6 +194,7 @@ export type RuleSpec = {
   monthDayFrom: string | null;
   monthDayTo: string | null;
   minNights: number | null;
+  maxNights: number | null;
   appliesTo: string[] | null;
   direction: 'up' | 'down';
   unit: 'pct' | 'ghs';
@@ -178,8 +211,11 @@ export function RuleModal({ r, example, focus }: { r: RuleSpec | null; example: 
     kind: r?.kind ?? 'range',
     from: r?.monthDayFrom ? `${Y}-${r.monthDayFrom}` : '',
     to: r?.monthDayTo ? `${Y}-${r.monthDayTo}` : '',
-    minNights: String(r?.minNights ?? 7),
-    rooms: r?.appliesTo?.[0] ?? 'all',
+    minN: asUnit(r ? r.minNights : 7)[0],
+    minU: asUnit(r ? r.minNights : 7)[1],
+    maxN: asUnit(r?.maxNights)[0],
+    maxU: asUnit(r?.maxNights)[1],
+    rooms: r?.appliesTo?.length ? r.appliesTo.join(',') : 'all',
     direction: r?.direction ?? 'up',
     unit: r?.unit ?? 'pct',
     amount: r ? String(r.unit === 'ghs' ? r.amount / 100 : r.amount) : '',
@@ -200,14 +236,21 @@ export function RuleModal({ r, example, focus }: { r: RuleSpec | null; example: 
         if (step === 0) {
           const err: Record<string, string> = {};
           if (f.name.trim().length < 2) err.name = 'Give the rule a name.';
-          if (f.kind === 'longstay' && !(Math.floor(Number(f.minNights)) >= 2)) err.minNights = 'Enter 2 nights or more.';
+          const lo = toNights(f.minN, f.minU);
+          const hi = toNights(f.maxN, f.maxU);
+          if (lo === 'x') err.minNights = 'Enter a number.';
+          else if (f.kind === 'longstay' && !(Number(lo) >= 2)) err.minNights = 'Enter 2 nights or more.';
+          if (hi === 'x') err.maxNights = 'Enter a number.';
+          else if (hi && lo && Number(hi) < Number(lo)) err.maxNights = 'Make it at least the minimum.';
           if (f.kind === 'range' && !f.from) err.from = 'Pick a date.';
           if (f.kind === 'range' && !f.to) err.to = 'Pick a date.';
           if (Object.keys(err).length) return setErrors(err);
           return setStep(1);
         }
-        void run(() => saveRuleAction({ id: r?.id ?? null, ...f })).then((res) => {
-          if (!res.ok && res.fields && ['name', 'from', 'to', 'minNights'].some((k) => res.fields![k])) setStep(0);
+        const { minN, minU, maxN, maxU, ...rest } = f;
+        const stay = { minNights: toNights(minN, minU), maxNights: toNights(maxN, maxU) };
+        void run(() => saveRuleAction({ id: r?.id ?? null, ...rest, ...stay })).then((res) => {
+          if (!res.ok && res.fields && ['name', 'from', 'to', 'minNights', 'maxNights'].some((k) => res.fields![k])) setStep(0);
         });
       }}
     >
@@ -231,14 +274,54 @@ export function RuleModal({ r, example, focus }: { r: RuleSpec | null; example: 
               <DateField label="To" value={f.to} onChange={set('to')} min={`${Y}-01-01`} hint="Can run past New Year." err={errors.to} />
             </>
           )}
-          {f.kind === 'longstay' && (
-            <TextField label="Minimum nights" value={f.minNights} onChange={set('minNights')} numeric err={errors.minNights} />
-          )}
+          {/* Any rule can be limited to a stay length, like 7 nights to 1 month (D-78). Blank = no limit. */}
+          <TextField
+            label="Shortest stay"
+            value={f.minN}
+            onChange={set('minN')}
+            numeric
+            err={errors.minNights}
+            placeholder={f.kind === 'longstay' ? 'e.g. 7' : 'Any'}
+          />
+          <SelectField
+            label="Shortest stay in"
+            value={f.minU}
+            onChange={set('minU')}
+            options={UNITS.map(({ value, label }) => ({ value, label }))}
+          />
+          <TextField
+            label="Longest stay"
+            value={f.maxN}
+            onChange={set('maxN')}
+            numeric
+            err={errors.maxNights}
+            placeholder="No limit"
+            hint="Leave blank for no limit. A month counts as 30 nights."
+          />
+          <SelectField
+            label="Longest stay in"
+            value={f.maxU}
+            onChange={set('maxU')}
+            options={UNITS.map(({ value, label }) => ({ value, label }))}
+          />
         </FieldGrid>
       ) : (
         <>
           <FieldGrid>
-            <SelectField label="Which rooms?" value={f.rooms} onChange={set('rooms')} options={roomOpts} wide />
+            <SelectField
+              label="Which rooms?"
+              value={f.rooms}
+              multiple
+              onChange={(v) => {
+                // Pick any number of room types; "All rooms" clears the others, and picking a type clears "All rooms".
+                const had = f.rooms.split(',');
+                const now = v.split(',').filter(Boolean);
+                const next = now.includes('all') && !had.includes('all') ? ['all'] : now.filter((x) => x !== 'all');
+                set('rooms')(next.length ? next.join(',') : 'all');
+              }}
+              options={roomOpts}
+              wide
+            />
             <SelectField
               label="Raise or lower?"
               value={f.direction}

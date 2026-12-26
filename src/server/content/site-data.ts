@@ -309,6 +309,7 @@ async function loadFromDatabase(): Promise<SiteData> {
       from: r.monthDayFrom,
       to: r.monthDayTo,
       minNights: r.minNights,
+      maxNights: r.maxNights,
       appliesTo: r.appliesTo?.length ? (r.appliesTo as VariantCode[]) : 'all',
       direction: r.direction,
       unit: r.unit,

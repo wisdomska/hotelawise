@@ -15,7 +15,9 @@ export type RateRule = {
   /** "MM-DD" inclusive; a range may wrap the new year (12-20 → 01-02). */
   from?: string | null;
   to?: string | null;
+  /** Stay length the rule applies to, in nights (D-78). Null = no limit. */
   minNights?: number | null;
+  maxNights?: number | null;
   /** 'all', or variant codes. 'EXE' also covers Executive Plus, as in the prototype. */
   appliesTo: 'all' | readonly VariantCode[];
   direction: 'up' | 'down';
@@ -34,6 +36,9 @@ export function ruleApplies(rule: RateRule, date: IsoDate, variant: VariantCode,
     const covered = rule.appliesTo.includes(variant) || (variant === 'EXE_PLUS' && rule.appliesTo.includes('EXE'));
     if (!covered) return false;
   }
+  // Any rule can be limited to a stay length, like 7 nights to a month (D-78).
+  if (rule.minNights && nights < rule.minNights) return false;
+  if (rule.maxNights && nights > rule.maxNights) return false;
   switch (rule.kind) {
     case 'range': {
       if (!rule.from || !rule.to) return false;
