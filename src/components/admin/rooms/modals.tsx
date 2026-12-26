@@ -458,31 +458,44 @@ export function BlackoutModal() {
   );
 }
 
+type RoomTypeOpts = { types: { value: string; label: string; numbers: string[] }[]; removed: string[] };
+
+// Rooms & rates hands its room types and removed rooms straight to these forms (modals render
+// outside the page, so no context reaches them). Elsewhere (the bookings drawer) they're fetched.
+let pageRoomTypes: RoomTypeOpts | null = null;
+export function shareRoomTypes(types: readonly { code: string; name: string; numbers: string[] }[], removed: string[]) {
+  pageRoomTypes = { types: types.map((t) => ({ value: t.code, label: t.name, numbers: t.numbers })), removed };
+}
+
 function useRoomTypes() {
-  const [o, setO] = useState<{ types: { value: string; label: string; numbers: string[] }[]; removed: string[] } | null>(null);
+  const [o, setO] = useState<RoomTypeOpts | null>(pageRoomTypes);
   useEffect(() => {
-    void loadRoomTypeOptions().then((x) => setO(x));
+    void loadRoomTypeOptions()
+      .then((x) => x && setO(x))
+      .catch(() => {});
   }, []);
   return o;
 }
-
-const NEW_ROOM = 'new';
 
 /** Pick a room already in the system (a removed one to bring back, or one to move from another type), or create one. */
 export function AddRoomModal({ type: preset = '' }: { type?: string } = {}) {
   const o = useRoomTypes();
   const { f, set, run, busy, errors, setErrors } = useForm({ room: '', number: '', type: preset });
+  const [creating, setCreating] = useState(false);
   const type = f.type || o?.types[0]?.value || '';
   const others = (o?.types ?? []).filter((t) => t.value !== type);
   const roomOpts = [
     ...(o?.removed ?? []).map((n) => ({ value: `r:${n}`, label: `${n} · removed, bring it back` })),
     ...others.flatMap((t) => t.numbers.map((n) => ({ value: `m:${n}`, label: `${n} · move from ${t.label}` }))),
-    { value: NEW_ROOM, label: '+ Create a new room' },
   ];
-  // With nothing in the system to pick, go straight to a new room.
-  const room = f.room || (roomOpts.length === 1 ? NEW_ROOM : '');
-  const number = room === NEW_ROOM ? f.number.trim() : room.slice(2);
-  const moving = room.startsWith('m:');
+  // With nothing in the system to pick, it can only be a new room.
+  const isNew = creating || (!!o && roomOpts.length === 0);
+  const number = isNew ? f.number.trim() : f.room.slice(2);
+  const moving = !isNew && f.room.startsWith('m:');
+  const swap = (toNew: boolean) => {
+    setCreating(toNew);
+    setErrors({});
+  };
   return (
     <ModalFrame
       title="Add a room"
@@ -494,27 +507,38 @@ export function AddRoomModal({ type: preset = '' }: { type?: string } = {}) {
       confirm={moving ? 'Move room' : 'Add room'}
       busy={busy}
       onConfirm={() => {
-        if (!room) return setErrors({ room: 'Pick a room, or create a new one.' });
-        if (!number) return setErrors({ number: 'Enter the new room’s number.' });
+        if (!type) return setErrors({ type: 'Pick a room type.' });
+        if (!number) return setErrors(isNew ? { number: 'Enter the new room’s number.' } : { room: 'Pick a room.' });
         void run(() => (moving ? changeRoomTypeAction(number, type) : addRoomAction({ number, type })));
       }}
     >
       <FieldGrid>
         <SelectField label="Room type" value={type} onChange={set('type')} options={o?.types ?? []} err={errors.type} />
-        <SelectField
-          label="Room"
-          value={room}
-          onChange={(v) => {
-            set('room')(v);
-            setErrors({});
-          }}
-          options={roomOpts}
-          err={errors.room}
-        />
-        {room === NEW_ROOM && (
-          <TextField label="New room number" value={f.number} onChange={set('number')} placeholder="e.g. 209" err={errors.number} wide />
+        {isNew ? (
+          <TextField label="New room number" value={f.number} onChange={set('number')} placeholder="e.g. 209" err={errors.number} />
+        ) : (
+          <SelectField label="Room" value={f.room} onChange={set('room')} options={roomOpts} err={errors.room} />
         )}
       </FieldGrid>
+      {!!roomOpts.length && (
+        <button
+          type="button"
+          onClick={() => swap(!isNew)}
+          style={{
+            alignSelf: 'flex-start',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            color: 'var(--ink)',
+            fontSize: 13,
+            textDecoration: 'underline',
+            textUnderlineOffset: 3,
+            cursor: 'pointer',
+          }}
+        >
+          {isNew ? 'Pick an existing room instead' : 'Create a new room instead'}
+        </button>
+      )}
     </ModalFrame>
   );
 }

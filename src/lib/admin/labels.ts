@@ -49,7 +49,7 @@ export const ROOM_STATUS = {
   occupied: 'Occupied',
   cleaning: 'Cleaning',
   maintenance: 'Maintenance',
-  out_of_order: 'Out of order',
+  out_of_order: 'Not available',
   retired: 'Removed',
 } as const;
 export type RoomStatus = keyof typeof ROOM_STATUS;

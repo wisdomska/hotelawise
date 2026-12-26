@@ -268,7 +268,7 @@ export async function setRoomStatusAction(number: string, status: string) {
         .parse(number),
       st,
     );
-    const label = { available: 'Available', cleaning: 'Cleaning', maintenance: 'Maintenance', out_of_order: 'Out of order' }[st];
+    const label = { available: 'Available', cleaning: 'Cleaning', maintenance: 'Maintenance', out_of_order: 'Not available' }[st];
     return done(
       `Room ${number}: ${label}.`,
       st === 'available' ? 'It can be booked again.' : st === 'cleaning' ? '' : 'It won’t be sold online until it’s ready.',

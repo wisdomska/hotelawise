@@ -35,7 +35,7 @@ describe('room availability', () => {
     expect(freeRooms(rooms, [expired], [], '2026-10-26', '2026-10-27', now).map((r) => r.id)).toEqual(['101', '102']);
     expect(freeRooms(rooms, [live], [], '2026-10-26', '2026-10-27', now).map((r) => r.id)).toEqual(['102']);
   });
-  it('takes Maintenance and Out of order rooms off sale, but not Cleaning', () => {
+  it('takes Maintenance and Not available rooms off sale, but not Cleaning', () => {
     expect(freeRooms(rooms, [], [], '2026-10-26', '2026-10-27', now).map((r) => r.id)).toEqual(['101', '102']);
   });
   it('allows back-to-back stays', () => {

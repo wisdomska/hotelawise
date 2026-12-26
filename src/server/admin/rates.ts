@@ -601,7 +601,7 @@ export async function removeRoom(db: AnyDb, by: Who, number: string, today: IsoD
   const busy = await staysNeedingRoom(db, r.id, today);
   if (busy)
     throw new AdminError(
-      `Room ${number} has ${busy} current or upcoming stay${busy > 1 ? 's' : ''}. Move ${busy > 1 ? 'them' : 'it'} to another room, or set it to Out of order for now.`,
+      `Room ${number} has ${busy} current or upcoming stay${busy > 1 ? 's' : ''}. Move ${busy > 1 ? 'them' : 'it'} to another room, or set it to Not available for now.`,
     );
   const [{ n: history } = { n: 0 }] = await db.select({ n: count() }).from(s.bookings).where(eq(s.bookings.roomId, r.id));
   const [{ n: allocs } = { n: 0 }] = await db.select({ n: count() }).from(s.roomAllocations).where(eq(s.roomAllocations.roomId, r.id));

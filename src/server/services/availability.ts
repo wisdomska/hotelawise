@@ -13,7 +13,7 @@ export function allocationCounts(a: AllocationLike, now: Date): boolean {
   return a.holdExpiresAt === null || a.holdExpiresAt.getTime() > now.getTime();
 }
 
-/** Rooms that can be sold: Maintenance, Out of order and retired rooms are off sale. */
+/** Rooms that can be sold: Maintenance, Not available (out_of_order) and retired rooms are off sale. */
 export function sellable(room: RoomLike): boolean {
   return room.status !== 'maintenance' && room.status !== 'out_of_order' && room.status !== 'retired';
 }

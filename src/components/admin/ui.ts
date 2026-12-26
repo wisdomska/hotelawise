@@ -63,7 +63,7 @@ const STATUS_TONE: Record<string, Tone> = {
   Occupied: 'solid',
   Cleaning: 'amber',
   Maintenance: 'red',
-  'Out of order': 'red',
+  'Not available': 'red',
   Live: 'green',
   Draft: 'grey',
   Quoted: 'mid',

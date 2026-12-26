@@ -25,6 +25,7 @@ import { c, col, DataTable, editable, type Row } from '../table';
 import { chip, mono, statusTone, type Action } from '../ui';
 import {
   AddRoomModal,
+  shareRoomTypes,
   AddRoomTypeModal,
   BlackoutModal,
   PromoModal,
@@ -44,6 +45,7 @@ type Props = {
   promos: (PromoSpec & { active: boolean; usedCount: number })[];
   blackouts: { id: string; starts: string; ends: string; rooms: string[] | null; reason: string }[];
   policies: Record<string, string>;
+  removed: string[];
 };
 
 const md = (v: string | null) =>
@@ -60,6 +62,7 @@ const promoWhat = (p: PromoSpec) =>
   p.type === 'pct' ? `${p.value}% off the room` : p.type === 'ghs' ? `${formatGhs(p.value)} off` : 'Free breakfast';
 
 export function RoomsView(p: Props) {
+  shareRoomTypes(p.types, p.removed);
   const { can, openModal, openDrawer, toast, refresh } = useAdmin();
   const exportAction = useExportAction();
   const today = todayInAccra();
