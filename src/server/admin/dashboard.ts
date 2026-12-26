@@ -92,15 +92,8 @@ export async function awaitingPayment(db: AnyDb) {
   return { count: Number(x?.n ?? 0) + Number(y?.n ?? 0), owed: Number(x?.owed ?? 0) + Number(y?.owed ?? 0) };
 }
 
-export const RANGES = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  '7d': 'Last 7 days',
-  '30d': 'Last 30 days',
-  month: 'This month',
-  lastmonth: 'Last month',
-} as const;
-export type RangeKey = keyof typeof RANGES;
+export { RANGES, type RangeKey } from '@/lib/admin/ranges';
+import type { RangeKey } from '@/lib/admin/ranges';
 
 /** First and last day (inclusive) of a dashboard date filter, and the same-length period before it. */
 export function rangeDays(key: RangeKey, today: IsoDate) {
