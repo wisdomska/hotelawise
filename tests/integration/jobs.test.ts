@@ -169,9 +169,9 @@ describe('desk check-in and check-out times (D-80)', () => {
   it('records the exact check-in and check-out times', async () => {
     const { ref } = await book('102', '2027-03-20');
     const inAt = new Date('2027-03-20T13:42:00Z');
-    await checkInBooking(h.db, desk, ref, inAt);
     const b = await bookingDetail(h.db, ref);
     await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'cash', txn: '' }, inAt);
+    await checkInBooking(h.db, desk, ref, inAt);
     const outAt = new Date('2027-03-21T10:05:00Z');
     await checkOutBooking(h.db, desk, ref, outAt);
     const done = await bookingDetail(h.db, ref);
@@ -194,7 +194,7 @@ describe('desk booking with check-in in one save (D-82)', () => {
           guests: 1,
           room: '101',
           source: 'walk_in',
-          pay: null,
+          pay: { method: 'cash', txn: '' },
           refSecret: SECRET,
         },
         at,
@@ -229,5 +229,23 @@ describe('desk booking with check-in in one save (D-82)', () => {
       }),
     ).rejects.toThrow('arrival day');
     expect(await bookingDetail(h.db, failedRef)).toBeNull();
+  });
+});
+
+describe('payment before check-in, and drinks on the bill (D-86, D-87)', () => {
+  it('refuses check-in while money is due, then adds drinks and takes payment together', async () => {
+    const at = new Date('2027-06-02T10:00:00Z');
+    const { ref } = await book('101', '2027-06-02');
+    await expect(checkInBooking(h.db, desk, ref, at)).rejects.toThrow('still due');
+    const b = await bookingDetail(h.db, ref);
+    await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'momo', txn: '8291034475', note: 'room' }, at);
+    await checkInBooking(h.db, desk, ref, at);
+    await recordBookingPayment(h.db, desk, { ref, amount: 1500, method: 'cash', txn: '', note: '2 bottles of water', extras: true }, at);
+    const after = await bookingDetail(h.db, ref);
+    expect(after!.total).toBe(b!.total + 1500);
+    expect(after!.paid).toBe(after!.total);
+    await expect(
+      recordBookingPayment(h.db, desk, { ref, amount: 500, method: 'cash', txn: '', note: '', extras: true }, at),
+    ).rejects.toThrow('what they bought');
   });
 });

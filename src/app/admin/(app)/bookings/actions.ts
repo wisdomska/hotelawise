@@ -131,23 +131,36 @@ export async function createBookingAction(raw: z.input<typeof deskSchema>) {
   return res;
 }
 
-export async function recordPaymentAction(raw: { ref: string; amount: string; method: string; txn: string; password: string }) {
+export async function recordPaymentAction(raw: {
+  ref: string;
+  amount: string;
+  method: string;
+  txn: string;
+  password: string;
+  note?: string;
+  extras?: boolean;
+}) {
   const r = ref.parse(raw.ref);
   const m = method.parse(raw.method);
   const amount = cedis(raw.amount);
   if (!(amount > 0)) return { ok: false as const, error: 'Enter an amount above 0.', fields: { amount: 'Enter an amount above 0.' } };
   if (m !== 'cash' && raw.txn.trim().length < 4)
     return { ok: false as const, error: 'Enter the transaction ID.', fields: { txn: 'Enter the transaction ID.' } };
+  const note = String(raw.note ?? '')
+    .trim()
+    .slice(0, 200);
+  const extras = raw.extras === true;
+  if (extras && note.length < 2) return { ok: false as const, error: 'Say what they bought.', fields: { note: 'Say what they bought.' } };
   return act(
     'bookings.payment.desk',
     async (tx, who) => {
       try {
-        await recordBookingPayment(tx, who, { ref: r, amount, method: m, txn: raw.txn.trim() });
+        await recordBookingPayment(tx, who, { ref: r, amount, method: m, txn: raw.txn.trim(), note, extras });
       } catch (e) {
         if (e instanceof Error && /balance|above 0/.test(e.message)) throw new AdminError(e.message, { amount: e.message });
         throw e;
       }
-      return done('Payment recorded.', `${formatGhs(amount)} · ${METHOD[m]}`);
+      return done(extras ? 'Added and paid.' : 'Payment recorded.', `${formatGhs(amount)} · ${METHOD[m]}${note ? ` · ${note}` : ''}`);
     },
     { password: raw.password },
   );

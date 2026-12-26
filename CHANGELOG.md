@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Record a payment: add a reference, or record drinks, water and other items, which go on the bill and are paid at once (D-86).
+- Guests can only be checked in once their booking is paid (D-87).
 - Desk New booking: “Create and check in” saves a walk-in and checks them in with one click (D-82).
 - Desk payments are Cash, Mobile Money or POS; POS asks for the slip reference (D-84).
 - PDF receipts and invoices show “Hotel A-Wise” in the site’s wordmark font (D-83).

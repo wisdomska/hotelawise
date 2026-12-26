@@ -3,7 +3,7 @@
 import { sql } from 'drizzle-orm';
 import { withTransactionDb } from '@/server/platform/db';
 
-const STATEMENTS: string[] = ['ALTER TYPE "payment_method" ADD VALUE IF NOT EXISTS \'momo\';'];
+const STATEMENTS: string[] = ['ALTER TABLE "payments" ADD COLUMN IF NOT EXISTS "note" text;'];
 
 export async function POST(req: Request) {
   const want = process.env.OPS_MIGRATE_TOKEN;

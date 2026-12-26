@@ -72,7 +72,8 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
   const canTakeMoney = can('bookings.payment.desk');
   const labels = ['Guest', 'Stay', 'Payment'];
   // Walk-ins arriving today can be checked in with the same click (D-82).
-  const canCheckIn = can('bookings.checkin') && !!opts?.today && f.checkIn === opts.today;
+  // Payment comes before check-in (D-87): only when a payment method is chosen.
+  const canCheckIn = can('bookings.checkin') && !!opts?.today && f.checkIn === opts.today && f.pay !== 'none';
   const next = async (checkInNow = false) => {
     const err: Record<string, string> = {};
     if (step === 0) {
@@ -206,10 +207,24 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
   );
 }
 
-export function PaymentModal({ b }: { b: { ref: string; guest: string; total: number; paid: number } }) {
+export function PaymentModal({
+  b,
+  start = 'bill',
+}: {
+  b: { ref: string; guest: string; total: number; paid: number };
+  start?: 'bill' | 'extras';
+}) {
   const { run, busy, errors, setErrors } = useAction();
   const bal = b.total - b.paid;
-  const [f, setF] = useState({ amount: String(bal / 100), method: 'cash', txn: '', pw: '' });
+  const [f, setF] = useState({
+    amount: start === 'extras' ? '' : String(bal / 100),
+    method: 'cash',
+    txn: '',
+    pw: '',
+    for: start as string,
+    note: '',
+  });
+  const extras = f.for === 'extras';
   const set = (k: keyof typeof f) => (v: string) => {
     setF((x) => ({ ...x, [k]: v }));
     setErrors({ ...errors, [k]: '' });
@@ -218,17 +233,39 @@ export function PaymentModal({ b }: { b: { ref: string; guest: string; total: nu
     <ModalFrame
       title="Record a payment"
       sub={`${b.ref} · ${b.guest} · balance ${formatGhs(bal)}`}
-      confirm="Record payment"
+      confirm={extras ? 'Add and record payment' : 'Record payment'}
       busy={busy}
-      onConfirm={() => run(() => recordPaymentAction({ ref: b.ref, amount: f.amount, method: f.method, txn: f.txn, password: f.pw }))}
+      onConfirm={() =>
+        run(() => recordPaymentAction({ ref: b.ref, amount: f.amount, method: f.method, txn: f.txn, password: f.pw, note: f.note, extras }))
+      }
     >
       <FieldGrid>
+        <SelectField
+          label="Paying for"
+          value={f.for}
+          onChange={(v) => setF((x) => ({ ...x, for: v, amount: v === 'extras' ? '' : String(bal / 100) }))}
+          options={[
+            { value: 'bill', label: 'The room bill' },
+            { value: 'extras', label: 'Drinks, water or other items' },
+          ]}
+        />
+        <TextField
+          label={extras ? 'What they bought' : 'Reference (optional)'}
+          value={f.note}
+          onChange={set('note')}
+          placeholder={extras ? 'e.g. 2 bottles of water, 1 Malta' : 'e.g. balance for extra guest'}
+          err={errors.note}
+        />
         <TextField label="Amount (GHS)" value={f.amount} onChange={set('amount')} numeric placeholder="e.g. 300" err={errors.amount} />
         <SelectField label="Method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
         {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
         <PasswordField value={f.pw} onChange={set('pw')} err={errors.pw} />
       </FieldGrid>
-      <Note>It shows in the daily cash-up under your name.</Note>
+      <Note>
+        {extras
+          ? 'The items are added to the bill and paid at once. It shows in the daily cash-up under your name.'
+          : 'It shows in the daily cash-up under your name.'}
+      </Note>
     </ModalFrame>
   );
 }

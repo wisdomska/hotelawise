@@ -45,7 +45,8 @@ export function useBookingActions() {
     const a: Action[] = [];
     const today = todayInAccra();
     const due = b.total - b.paid;
-    if (['confirmed', 'pending_payment'].includes(b.status) && b.checkIn <= today && can('bookings.checkin'))
+    // Payment first, then the key (D-87).
+    if (['confirmed', 'pending_payment'].includes(b.status) && b.checkIn <= today && due <= 0 && can('bookings.checkin'))
       a.push({ label: 'Check in', icon: 'key', kind: 'primary', on: quick(() => checkInAction(b.ref)) });
     if (b.status === 'checked_in' && due <= 0 && can('bookings.checkout'))
       a.push({ label: 'Check out', icon: 'logout', kind: 'primary', on: quick(() => checkOutAction(b.ref)) });
@@ -61,6 +62,9 @@ export function useBookingActions() {
             }
           : { label: 'Record payment', icon: 'cash', iconOnly: !inDrawer, on: () => openModal(<PaymentModal b={b} />) },
       );
+    // Bill settled: drinks, water and other items are added and paid in one go (D-86).
+    if (due <= 0 && ['confirmed', 'checked_in', 'checked_out'].includes(b.status) && can('bookings.payment.desk'))
+      a.push({ label: 'Drinks & items', icon: 'cash', iconOnly: !inDrawer, on: () => openModal(<PaymentModal b={b} start="extras" />) });
     if (!inDrawer) a.push({ label: 'Open details', icon: 'eye', iconOnly: true, on: () => openDrawer({ kind: 'booking', ref: b.ref }) });
     if (inDrawer) {
       if (['checked_in', 'confirmed'].includes(b.status) && can('bookings.edit'))

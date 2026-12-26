@@ -53,6 +53,7 @@ type RawTx = {
   method: string | null;
   channel: string;
   amount: number;
+  note?: string | null;
 };
 
 const toTx = (r: RawTx): TxRow => ({
@@ -61,7 +62,8 @@ const toTx = (r: RawTx): TxRow => ({
   ref: r.ref ?? '—',
   kind: r.kind,
   who: r.who ?? '—',
-  method: methodLabel(r.method, r.channel),
+  // The desk's note ("2 bottles of water") rides on the method, so tables and exports show it (D-86).
+  method: r.note ? `${methodLabel(r.method, r.channel)} · ${r.note}` : methodLabel(r.method, r.channel),
   channel: r.channel === 'desk' ? 'Desk' : 'Paystack',
   amount: Number(r.amount),
 });
@@ -71,7 +73,7 @@ const TX_SELECT = sql`
          coalesce(b.ref, o.ref, e.ref) as ref,
          case when p.booking_id is not null then 'booking' when p.order_id is not null then 'rental' else 'enquiry' end as kind,
          coalesce(cb.name, o.collector_name, ce.name) as who,
-         p.method::text as method, p.channel, p.amount_pesewas as amount
+         p.method::text as method, p.channel, p.amount_pesewas as amount, p.note
     from payments p ${TARGET}`;
 
 export async function listTransactions(db: AnyDb, opts: { filter: TxFilter; page: number }) {

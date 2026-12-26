@@ -440,6 +440,14 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-87 Payment before check-in
+
+A guest is checked in only once the booking is fully paid. The Check in button appears only when nothing is due, and the server refuses a check-in while money is owed, so a web booking marked "pay at the hotel" has its payment recorded first. "Create and check in" on the desk form shows only when a payment method is chosen, not "Not paid yet".
+
+## D-86 References and drinks on Record a payment
+
+Record a payment has a "Paying for" choice and a note. "The room bill" pays the balance as before, with an optional reference. "Drinks, water or other items" asks what was bought ("2 bottles of water"), adds it to the bill as a staff charge and records its payment in the same step, so the balance stays right. A booking whose bill is settled shows a "Drinks & items" action for this. The note is stored on the payment (migration 0020) and shows next to the method in Payments and its export.
+
 ## D-85 Fewer Workers KV writes
 
 Cloudflare blocked Workers KV writes on 26 December after the free 1,000 a day ran out (1,182 that day). Each time a cached page refreshes, the Worker writes it to KV. The home, rooms, gallery, contact and policies pages refreshed every 5 minutes, and every admin action expired the "free tonight" badges, so the room pages re-rendered after content and settings edits too. Now the pages and the badge data refresh every 6 hours. Only booking and room actions expire the badges, and content edits still purge by tag at once. A hold that lapses without being released can show a type as sold out for up to 6 hours. The booking page always checks live (D-60).

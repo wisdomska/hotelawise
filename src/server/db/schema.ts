@@ -632,6 +632,8 @@ export const payments = pgTable(
     channel: text('channel', { enum: ['paystack', 'desk'] }).notNull(),
     paystackRef: text('paystack_ref').unique(),
     externalTxnId: text('external_txn_id'),
+    /** What the desk wrote down: a reference, or what was bought ("2 bottles of water", D-86). */
+    note: text('note'),
     status: text('status', { enum: ['pending', 'success', 'failed', 'reversed'] }).notNull(),
     byUserId: text('by_user_id').references(() => user.id),
     paidAt: timestamp('paid_at', { withTimezone: true }),

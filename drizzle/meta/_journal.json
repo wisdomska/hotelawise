@@ -141,6 +141,13 @@
       "when": 1798306322588,
       "tag": "0019_desk_momo",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798306382588,
+      "tag": "0020_payment_note",
+      "breakpoints": true
     }
   ]
 }

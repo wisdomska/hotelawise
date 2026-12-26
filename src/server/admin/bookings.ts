@@ -355,7 +355,7 @@ async function insertDeskPayment(
   by: Who,
   target: { bookingId: string } | { orderId: string },
   amount: number,
-  pay: { method: Method; txn: string },
+  pay: { method: Method; txn: string; note?: string },
   now: Date,
 ) {
   const ref = `DESK-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
@@ -366,6 +366,7 @@ async function insertDeskPayment(
     method: pay.method,
     channel: 'desk',
     externalTxnId: pay.txn || null,
+    note: pay.note?.trim() || null,
     status: 'success',
     byUserId: by.id,
     paidAt: now,
@@ -401,14 +402,44 @@ const label = (st: BookingStatus) => BOOKING_STATUS[st];
 export async function recordBookingPayment(
   db: AnyDb,
   by: Who,
-  input: { ref: string; amount: number; method: Method; txn: string },
+  input: { ref: string; amount: number; method: Method; txn: string; note?: string; extras?: boolean },
   now = new Date(),
 ) {
   return db.transaction(async (tx) => {
     const b = await lockByRef(tx, input.ref);
     if (['cancelled', 'no_show'].includes(b.status)) throw new BookingStateError('This booking is cancelled. Make a new one instead.');
-    const balance = b.totalPesewas - b.paidPesewas;
     if (input.amount <= 0) throw new BookingStateError('Enter an amount above 0.');
+    if (input.extras) {
+      // Drinks, water and the like: added to the bill and paid in the same step (D-86).
+      const what = input.note?.trim() ?? '';
+      if (what.length < 2) throw new BookingStateError('Say what they bought.');
+      if (!['confirmed', 'checked_in', 'checked_out'].includes(b.status))
+        throw new BookingStateError('Items can be added to confirmed, checked-in or checked-out stays.');
+      await tx.insert(s.bookingCharges).values({
+        bookingId: b.id,
+        kind: 'other',
+        description: what,
+        qty: 1,
+        unitPesewas: input.amount,
+        createdBy: by.id,
+      });
+      await tx
+        .update(s.bookings)
+        .set({ totalPesewas: b.totalPesewas + input.amount, subtotalPesewas: b.subtotalPesewas + input.amount })
+        .where(eq(s.bookings.id, b.id));
+      await audit(tx, {
+        actor: by,
+        action: 'Added charge',
+        entity: 'booking',
+        entityId: b.id,
+        target: b.ref,
+        before: { total: formatGhs(b.totalPesewas) },
+        after: { total: formatGhs(b.totalPesewas + input.amount), charge: what },
+      });
+      b.totalPesewas += input.amount;
+      b.subtotalPesewas += input.amount;
+    }
+    const balance = b.totalPesewas - b.paidPesewas;
     if (input.amount > balance) throw new BookingStateError(`That's more than the balance of ${formatGhs(balance)}.`);
     if (b.status === 'pending_payment') {
       // A web booking whose online payment never came: make sure it still has its room.
@@ -417,7 +448,7 @@ export async function recordBookingPayment(
       if (live) await tx.update(s.roomAllocations).set({ holdExpiresAt: null }).where(eq(s.roomAllocations.bookingId, b.id));
       else if (!(await reallocate(tx, b, now))) throw new BookingStateError('No room of this type is free for these dates any more.');
     }
-    await insertDeskPayment(tx, by, { bookingId: b.id }, input.amount, { method: input.method, txn: input.txn }, now);
+    await insertDeskPayment(tx, by, { bookingId: b.id }, input.amount, { method: input.method, txn: input.txn, note: input.note }, now);
     const paid = b.paidPesewas + input.amount;
     const status: BookingStatus = b.status === 'pending_payment' ? 'confirmed' : b.status;
     await tx
@@ -443,6 +474,9 @@ export async function checkInBooking(db: AnyDb, by: Who, ref: string, now = new 
     if (!['confirmed', 'pending_payment'].includes(b.status))
       throw new BookingStateError(`This booking is ${label(b.status).toLowerCase()}.`);
     if (b.checkIn > todayInAccra(now)) throw new BookingStateError('Guests can check in from their arrival day.');
+    // Payment is confirmed before anyone gets a key (D-87).
+    if (b.paidPesewas < b.totalPesewas)
+      throw new BookingStateError(`${formatGhs(b.totalPesewas - b.paidPesewas)} is still due. Record the payment before check-in.`);
     await tx.update(s.bookings).set({ status: 'checked_in', checkedInAt: now }).where(eq(s.bookings.id, b.id));
     await audit(tx, {
       actor: by,
