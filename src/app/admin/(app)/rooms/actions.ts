@@ -40,6 +40,7 @@ export async function saveRoomTypeAction(raw: {
   code: string;
   tier: boolean;
   name: string;
+  displayCode?: string;
   note: string;
   price: string;
   beds: string;
@@ -53,6 +54,8 @@ export async function saveRoomTypeAction(raw: {
   const price = pesewas(raw.price);
   if (raw.name.trim().length < 2) errs.name = raw.tier ? 'Give it a name.' : 'Give the room a name.';
   if (!(price > 0)) errs.price = 'Enter a price above 0.';
+  const displayCode = (raw.displayCode ?? '').trim().toUpperCase();
+  if (raw.displayCode !== undefined && !/^[A-Z0-9+]{2,6}$/.test(displayCode)) errs.displayCode = 'Use 2–6 letters, numbers or +, like TWN.';
   const amenities = raw.amenities
     .split('\n')
     .map((x) => x.trim())
@@ -70,6 +73,7 @@ export async function saveRoomTypeAction(raw: {
       const out = await saveRoomType(tx, who, {
         code: z.string().max(12).parse(raw.code),
         name: raw.name.trim().slice(0, 60),
+        ...(raw.displayCode !== undefined ? { displayCode } : {}),
         price,
         ...(raw.tier
           ? { note: raw.note.trim().slice(0, 120) }

@@ -136,7 +136,7 @@ export default async function ConfirmationPage({
           </a>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, color: 'rgba(0,0,58,0.72)' }}>
-          <span>Getting here: No. 1 Wisepak Lane, New Asofan, Accra. Tell your driver “A-Wise, Wisepak Lane”.</span>
+          <span>Getting here: No. 5 Wisepak Lane, New Asofan, Accra. Tell your driver “A-Wise, Wisepak Lane”.</span>
           <span>
             Questions? <a href={ct.tel}>{ct.phone}</a> · <a href={ct.wa}>WhatsApp</a>
           </span>

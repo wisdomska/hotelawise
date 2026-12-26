@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { FIRST_VISIT_SCRIPT } from '@/components/site/knot-loader';
-import { cormorant, geist, geistMono } from './fonts';
+import { geist, geistMono, rounded } from './fonts';
 import './globals.css';
 
 const appUrl = process.env.APP_URL ?? 'http://localhost:3000';
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${cormorant.variable} ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en-GB" className={`${rounded.variable} ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT_SCRIPT }} />
       </head>

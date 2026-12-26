@@ -71,6 +71,13 @@
       "when": 1798305722588,
       "tag": "0009_room_types_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798305782588,
+      "tag": "0010_contact_details",
+      "breakpoints": true
     }
   ]
 }

@@ -39,6 +39,7 @@ function useForm<T extends Record<string, string>>(init: T) {
 
 export type RoomTypeSpec = {
   code: string;
+  displayCode: string;
   name: string;
   note: string | null;
   price: number;
@@ -59,6 +60,7 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
   const [step, setStep] = useState(0);
   const { f, set, run, busy, errors, setErrors } = useForm({
     name: t.name,
+    displayCode: t.displayCode,
     note: t.note ?? '',
     price: String(t.price / 100),
     beds: t.beds,
@@ -87,6 +89,13 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
       >
         <FieldGrid>
           <TextField label="Name" value={f.name} onChange={set('name')} err={errors.name} />
+          <TextField
+            label="Short code"
+            value={f.displayCode}
+            onChange={set('displayCode')}
+            placeholder="e.g. STD+"
+            err={errors.displayCode}
+          />
           <TextField label="Short line under the name" value={f.note} onChange={set('note')} />
           <TextField label="Price per night (GHS)" value={f.price} onChange={set('price')} numeric err={errors.price} />
         </FieldGrid>
@@ -124,6 +133,13 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
       {step === 0 ? (
         <FieldGrid>
           <TextField label="Name" value={f.name} onChange={set('name')} placeholder="e.g. Standard" err={errors.name} />
+          <TextField
+            label="Short code"
+            value={f.displayCode}
+            onChange={set('displayCode')}
+            placeholder="e.g. TWN"
+            err={errors.displayCode}
+          />
           <TextField label="Beds" value={f.beds} onChange={set('beds')} placeholder="e.g. 1 queen bed" err={errors.beds} />
           <SelectField
             label="Sleeps (most guests)"

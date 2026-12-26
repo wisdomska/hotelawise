@@ -28,7 +28,7 @@
   --color-error: #b42318;
   --color-hairline: rgb(0 0 99 / 0.14);
 
-  --font-serif: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+  --font-serif: 'Arial Rounded MT Bold', 'Arial Rounded MT', var(--font-rounded), 'Nunito', system-ui, sans-serif;
   --font-sans: var(--font-geist), 'Geist', system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), 'Geist Mono', ui-monospace, monospace;
 

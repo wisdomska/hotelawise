@@ -7,7 +7,7 @@ import { db } from '@/server/platform/db';
 import { bookingBy } from '@/server/services/bookings';
 import { orderBy } from '@/server/services/rentals';
 
-const LOCATION = 'No. 1 Wisepak Lane, New Asofan, Accra';
+const LOCATION = 'No. 5 Wisepak Lane, New Asofan, Accra';
 
 function respond(name: string, body: string) {
   return new Response(body, {

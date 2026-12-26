@@ -439,3 +439,7 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 ## D-65 Extra guests pay per night
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
+
+## D-67 Contact details, title font and short codes
+
+The hotel is at No. 5 Wisepak Lane (it said No. 1), and awiseltd@yahoo.com is its official email, including as the reply-to on outgoing email. Migration 0010 updates the stored settings and content. Titles and the wordmark use Arial Rounded MT Bold. It is a licensed font that can't be hosted for free, so visitors whose devices don't have it (Macs and Office installs do) get Nunito Bold, the closest free rounded face, served by the site. Admins can edit each room type's short code (TWN, STD+, …) in Rooms & rates.

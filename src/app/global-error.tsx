@@ -40,11 +40,11 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             margin: '0 auto',
           }}
         >
-          <span style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 22 }}>Hotel A-Wise</span>
+          <span style={{ fontFamily: '"Arial Rounded MT Bold", "Nunito", system-ui, sans-serif', fontSize: 22 }}>Hotel A-Wise</span>
           <h1
             style={{
               margin: 0,
-              fontFamily: '"Cormorant Garamond", Georgia, serif',
+              fontFamily: '"Arial Rounded MT Bold", "Nunito", system-ui, sans-serif',
               fontWeight: 400,
               fontSize: 'clamp(36px, 6vw, 64px)',
               lineHeight: 1,

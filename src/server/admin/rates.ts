@@ -85,6 +85,7 @@ export async function saveRoomType(
   input: {
     code: string;
     name: string;
+    displayCode?: string;
     note?: string;
     price: number;
     beds?: string;
@@ -104,7 +105,12 @@ export async function saveRoomType(
   const tier = t?.code !== input.code;
   await db
     .update(s.rateVariants)
-    .set({ name: input.name, pricePesewas: input.price, ...(tier ? { note: input.note ?? null } : {}) })
+    .set({
+      name: input.name,
+      pricePesewas: input.price,
+      ...(input.displayCode ? { displayCode: input.displayCode } : {}),
+      ...(tier ? { note: input.note ?? null } : {}),
+    })
     .where(eq(s.rateVariants.id, v.id));
   if (!tier && t) {
     await db

@@ -9,8 +9,8 @@ export const SEED_SETTINGS = {
   'contact.phone2': '+233540120400',
   'contact.phone3': '+233555557033', // confirm
   'contact.whatsapp': '+233555557090',
-  'contact.email': 'info@hotelawise.com',
-  'contact.address': 'No. 1 Wisepak Lane, New Asofan, Accra',
+  'contact.email': 'awiseltd@yahoo.com',
+  'contact.address': 'No. 5 Wisepak Lane, New Asofan, Accra',
   'contact.mapPin': { lat: 5.6455136, lng: -0.2869356 },
   // Hours and fees
   'hotel.checkIn': '14:00', // confirm
@@ -82,7 +82,7 @@ export const SEED_CONTENT: Record<string, string> = {
   'pages.galleryIntro': 'Real photos. What you see is what you get.',
   'pages.contactIntro': 'Someone picks up, day or night.',
   'pages.rentIntro':
-    'Pick your dates, choose what you need, and reserve it like a room. Collect from No. 1 Wisepak Lane, and pay online now or when you pick up.',
+    'Pick your dates, choose what you need, and reserve it like a room. Collect from No. 5 Wisepak Lane, and pay online now or when you pick up.',
   'pages.venueIntro':
     "Two spaces, quoted per event. Tell us the date and the headcount and we'll call back with a price, usually the same day.",
   // One rule per line (room pages › House rules).

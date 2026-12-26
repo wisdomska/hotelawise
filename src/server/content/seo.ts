@@ -37,7 +37,7 @@ export function hotelJsonLd(data: SiteData) {
     email: ct.email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'No. 1 Wisepak Lane',
+      streetAddress: 'No. 5 Wisepak Lane',
       addressLocality: 'New Asofan, Accra',
       addressCountry: 'GH',
     },

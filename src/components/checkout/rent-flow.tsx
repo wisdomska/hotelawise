@@ -190,7 +190,7 @@ export function RentFlow(p: RentFlowProps) {
   };
 
   const pickupLines: [AnyIconName, string, string][] = [
-    ['pin', 'Pick up at', 'No. 1 Wisepak Lane, New Asofan'],
+    ['pin', 'Pick up at', 'No. 5 Wisepak Lane, New Asofan'],
     ['clock', 'From', `${hourLabel(p.hours.pickupFrom)}, ${formatShortDate(rent.from || today)}`],
     ['undo', 'Return by', `${hourLabel(p.hours.returnBy)}, ${formatShortDate(returnDay)}`],
   ];

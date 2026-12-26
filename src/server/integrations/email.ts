@@ -16,7 +16,7 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${e.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: e.EMAIL_FROM, to, subject, text, reply_to: 'info@hotelawise.com' }),
+    body: JSON.stringify({ from: e.EMAIL_FROM, to, subject, text, reply_to: 'awiseltd@yahoo.com' }),
   });
   if (!res.ok) throw new Error(`Resend responded ${res.status}`);
 }

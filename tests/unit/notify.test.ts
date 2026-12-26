@@ -165,7 +165,7 @@ describe('rental messages', () => {
 
   it('words pickup and payment as in the prototype', () => {
     expect(n.rentalNote(order(), hours)).toBe(
-      'Reference AWR-NYMZ. Collect from No. 1 Wisepak Lane, New Asofan, from 8am on Sat 8 May, and bring everything back by 6pm on Mon 10 May. Pay GHS 1,150 at the desk when you collect: cash, MoMo or card.',
+      'Reference AWR-NYMZ. Collect from No. 5 Wisepak Lane, New Asofan, from 8am on Sat 8 May, and bring everything back by 6pm on Mon 10 May. Pay GHS 1,150 at the desk when you collect: cash, MoMo or card.',
     );
     expect(n.rentalNote(order({ payMode: 'online' }), { pickupFrom: 0, returnBy: 12 })).toContain(
       "from 12am on Sat 8 May, and bring everything back by 12pm on Mon 10 May. You're fully paid, so just show your reference.",
@@ -244,7 +244,7 @@ describe('reminders and rental updates', () => {
     await n.rentalStatusChanged(order({ email: null }), 'completed', contact, hours, 15000);
     await n.rentalStatusChanged(order({ email: null }), 'completed', contact, hours);
     const texts = sendSms.mock.calls.map((c) => c[1] as string);
-    expect(texts[0]).toContain('is ready. Collect from No. 1 Wisepak Lane from 8am on');
+    expect(texts[0]).toContain('is ready. Collect from No. 5 Wisepak Lane from 8am on');
     expect(texts[1]).toContain('Please bring rental AWR-NYMZ back by 6pm on');
     expect(texts[2]).toContain('GHS 150 of your deposit is on its way back');
     expect(texts[3]).not.toContain('deposit');

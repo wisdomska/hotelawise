@@ -320,7 +320,7 @@ export function OrderDrawer({ spec }: { spec: { ref: string } }) {
         ...(o.email ? [{ k: 'Email', v: o.email }] : []),
         { k: 'Occasion', v: o.occasion || '—' },
         { k: 'Dates', v: `${formatDayMonth(o.starts)} → ${formatDayMonth(o.ends)} · ${o.days} day${o.days > 1 ? 's' : ''}` },
-        { k: 'Pickup', v: `No. 1 Wisepak Lane, ${formatDayMonth(o.starts)}` },
+        { k: 'Pickup', v: `No. 5 Wisepak Lane, ${formatDayMonth(o.starts)}` },
         { k: 'Return by', v: formatDayMonth(addDays(o.ends, 1)) },
         {
           k: 'Payment',

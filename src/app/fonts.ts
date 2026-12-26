@@ -1,12 +1,13 @@
-// Fonts from the prototypes: Cormorant Garamond (display, DECISIONS D-07),
-// Geist (UI) and Geist Mono (codes, times, prices, labels).
-import { Cormorant_Garamond, Geist, Geist_Mono } from 'next/font/google';
+// Titles and the wordmark: Arial Rounded MT Bold where the visitor has it (it ships with
+// macOS and Microsoft Office but can't be hosted for free), else Nunito, the closest free
+// rounded face, served from the site (D-67). Geist (UI) and Geist Mono (codes, times, prices).
+import { Geist, Geist_Mono, Nunito } from 'next/font/google';
 
-export const cormorant = Cormorant_Garamond({
+export const rounded = Nunito({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
+  weight: ['700'],
   style: ['normal', 'italic'],
-  variable: '--font-cormorant',
+  variable: '--font-rounded',
   display: 'swap',
 });
 export const geist = Geist({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-geist', display: 'swap' });

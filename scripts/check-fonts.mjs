@@ -1,5 +1,5 @@
 // Fails when a page's font classes aren't defined in the stylesheets that page loads.
-// next/font puts one class per font on <html> (Cormorant, Geist, Geist Mono) and defines it
+// next/font puts one class per font on <html> (Nunito, Geist, Geist Mono) and defines it
 // in the CSS. If the two disagree, every heading silently falls back to sans; that shipped
 // once, on the deployed build only (DECISIONS D-56).
 //

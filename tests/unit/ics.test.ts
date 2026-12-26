@@ -6,7 +6,7 @@ describe('calendar file', () => {
     const f = icsFile({
       uid: 'AW-7Q3K@hotelawise.com',
       summary: 'Hotel A-Wise · VIP (AW-7Q3K)',
-      location: 'No. 1 Wisepak Lane, New Asofan, Accra',
+      location: 'No. 5 Wisepak Lane, New Asofan, Accra',
       start: '2027-03-01',
       end: '2027-03-03',
       stamp: new Date('2027-01-01T00:00:00Z'),
@@ -16,7 +16,7 @@ describe('calendar file', () => {
         'DTSTART;VALUE=DATE:20270301',
         'DTEND;VALUE=DATE:20270303',
         'DTSTAMP:20270101T000000Z',
-        'LOCATION:No. 1 Wisepak Lane\\, New Asofan\\, Accra',
+        'LOCATION:No. 5 Wisepak Lane\\, New Asofan\\, Accra',
       ]),
     );
     expect(f.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);

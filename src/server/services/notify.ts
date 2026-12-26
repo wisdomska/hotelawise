@@ -57,7 +57,7 @@ export async function bookingConfirmed(b: GuestBooking, contact: Contact, smsTem
     `Balance at the desk: ${formatGhs(due)}`,
     '',
     'Check-in from 2pm, check-out by 12 noon. The desk is staffed all night, so arrive whenever you arrive.',
-    'No. 1 Wisepak Lane, New Asofan, Accra. Tell your driver "A-Wise, Wisepak Lane".',
+    'No. 5 Wisepak Lane, New Asofan, Accra. Tell your driver "A-Wise, Wisepak Lane".',
     '',
     `Your booking: ${confirmUrl(b.token)}`,
     `Change or cancel: ${manageUrl(b.ref ?? '')}`,
@@ -131,7 +131,7 @@ const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 export function rentalNote(o: GuestOrder, hours: { pickupFrom: number; returnBy: number }): string {
   const returnDay = addDays(o.ends, 1);
   return (
-    `Reference ${o.ref}. Collect from No. 1 Wisepak Lane, New Asofan, from ${hourLabel(hours.pickupFrom)} on ${formatShortDate(o.starts)}, ` +
+    `Reference ${o.ref}. Collect from No. 5 Wisepak Lane, New Asofan, from ${hourLabel(hours.pickupFrom)} on ${formatShortDate(o.starts)}, ` +
     `and bring everything back by ${hourLabel(hours.returnBy)} on ${formatShortDate(returnDay)}. ` +
     (o.payMode === 'online'
       ? "You're fully paid, so just show your reference."
@@ -176,7 +176,7 @@ export async function checkInReminder(b: GuestBooking, contact: Contact, checkIn
     `Hotel A-Wise: see you tomorrow, ${firstName(b.guestName)}. ${b.variantName} Room${b.roomNumber ? ` ${b.roomNumber}` : ''}, ref ${b.ref}. ` +
     `Check-in from ${checkInHour}; the desk is open all night.` +
     (due ? ` ${formatGhs(due)} is due at the desk.` : '') +
-    ` No. 1 Wisepak Lane, New Asofan. ${contact.phone}`;
+    ` No. 5 Wisepak Lane, New Asofan. ${contact.phone}`;
   const sent = await Promise.all([
     safely('check-in reminder SMS', () => sendSms(b.phone, msg)),
     b.email
@@ -196,7 +196,7 @@ export async function checkInReminder(b: GuestBooking, contact: Contact, checkIn
 export async function pickupReminder(o: GuestOrder, contact: Contact, hours: { pickupFrom: number; returnBy: number }) {
   const due = Math.max(0, o.total - o.paid);
   const msg =
-    `Hotel A-Wise: your rental ${o.ref} is ready to collect tomorrow from ${hourLabel(hours.pickupFrom)} at No. 1 Wisepak Lane.` +
+    `Hotel A-Wise: your rental ${o.ref} is ready to collect tomorrow from ${hourLabel(hours.pickupFrom)} at No. 5 Wisepak Lane.` +
     (due ? ` Pay ${formatGhs(due)} when you collect, by 10am, or the items go back on sale.` : ' Just show your reference.') +
     ` ${contact.phone}`;
   const sent = await Promise.all([
@@ -235,7 +235,7 @@ export async function rentalStatusChanged(
 ) {
   const msg =
     to === 'ready_for_pickup'
-      ? `Hotel A-Wise: rental ${o.ref} is ready. Collect from No. 1 Wisepak Lane from ${hourLabel(hours.pickupFrom)} on ${formatShortDate(o.starts)}.`
+      ? `Hotel A-Wise: rental ${o.ref} is ready. Collect from No. 5 Wisepak Lane from ${hourLabel(hours.pickupFrom)} on ${formatShortDate(o.starts)}.`
       : to === 'collected'
         ? `Hotel A-Wise: enjoy your event! Please bring rental ${o.ref} back by ${hourLabel(hours.returnBy)} on ${formatShortDate(addDays(o.ends, 1))}.`
         : `Hotel A-Wise: thanks for returning rental ${o.ref}.` +
