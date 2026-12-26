@@ -100,7 +100,7 @@ async function main() {
           capacityMin: v.capacityMin,
           capacityMax: v.capacityMax,
           hirePesewas: GHS(v.hire),
-          imageId: cloudinaryId(v.image),
+          imageId: v.image ? cloudinaryId(v.image) : null,
           position: v.position,
         })
         .onConflictDoNothing();

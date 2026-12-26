@@ -3,6 +3,7 @@
 // Paystack keys, shown masked), taxes, the confirmation message and security.
 import { useState } from 'react';
 import { revealKeysAction, saveSettingsAction } from '@/app/admin/(app)/settings/actions';
+import { timeOptions } from '@/lib/check-in';
 import { useAdmin } from '../context';
 import { FieldGrid, ModalFrame, Note, PasswordField } from '../modal';
 import { PageHeader, Tabs, useTab } from '../page-parts';
@@ -55,8 +56,19 @@ export function SettingsScreen({
         ])}
       {t === 'Stay & services' &&
         form('Stay & services', 'Breakfast and room service prices update the website and checkout.', [
-          txt('hotel.checkIn', 'Check-in from', { mono: true, placeholder: '14:00' }),
-          txt('hotel.checkOut', 'Check-out by', { mono: true, placeholder: '12:00' }),
+          {
+            key: 'hotel.checkIn',
+            label: 'Check-in from',
+            kind: 'select',
+            options: timeOptions({ anytime: true, current: String(values['hotel.checkIn'] ?? '') }),
+            hint: '“Any time” if the desk takes arrivals around the clock.',
+          },
+          {
+            key: 'hotel.checkOut',
+            label: 'Check-out by',
+            kind: 'select',
+            options: timeOptions({ current: String(values['hotel.checkOut'] ?? '') }),
+          },
           txt('hotel.breakfastHours', 'Breakfast hours', { mono: true }),
           txt('fees.breakfastPerGuestNightPesewas', 'Breakfast (GHS per guest per day)', { mono: true }),
           txt('fees.roomServicePesewas', 'Room service fee (GHS)', { mono: true }),

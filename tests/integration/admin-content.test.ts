@@ -161,13 +161,6 @@ describe('content', () => {
     await C.deleteTestimonial(h.db, who, t!.id);
     expect((await C.contentData(h.db)).testimonials).toHaveLength(0);
   });
-
-  it('edits only the venue fields sent', async () => {
-    await C.saveVenueText(h.db, who, 'compound', { label: 'Outdoor · gated', max: 250 });
-    const v = (await C.contentData(h.db)).venues.find((x) => x.slug === 'compound')!;
-    expect(v).toMatchObject({ name: 'Event compound', label: 'Outdoor · gated', min: 100, max: 250 });
-    await expect(C.saveVenueText(h.db, who, 'compound', { min: 300 })).rejects.toThrow(/above the largest/);
-  });
 });
 
 describe('settings', () => {

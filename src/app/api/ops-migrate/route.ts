@@ -4,9 +4,10 @@ import { sql } from 'drizzle-orm';
 import { withTransactionDb } from '@/server/platform/db';
 
 const STATEMENTS: string[] = [
-  "UPDATE \"settings\" SET \"value\" = to_jsonb(replace(\"value\" #>> '{}', 'No. 1 Wisepak', 'No. 5 Wisepak')) WHERE \"key\" = 'contact.address' AND \"value\" #>> '{}' LIKE '%No. 1 Wisepak%';",
-  'UPDATE "settings" SET "value" = \'"awiseltd@yahoo.com"\'::jsonb WHERE "key" = \'contact.email\';',
-  'UPDATE "content_blocks" SET "value" = replace("value", \'No. 1 Wisepak\', \'No. 5 Wisepak\') WHERE "value" LIKE \'%No. 1 Wisepak%\';',
+  'ALTER TABLE "venues" ADD COLUMN IF NOT EXISTS "retired" boolean DEFAULT false NOT NULL;',
+  'UPDATE "venues" SET "name" = \'Shops\'\' Compound\' WHERE "slug" = \'compound\' AND "name" = \'Event compound\';',
+  'UPDATE "venues" SET "name" = \'Top Floor Conference Room\', "label" = \'Top floor\' WHERE "slug" = \'conference\' AND "name" = \'Conference room\';',
+  'INSERT INTO "venues" ("slug", "name", "label", "description", "capacity_max", "hire_pesewas", "position") VALUES (\'events-hall\', \'Events Hall\', \'\', \'\', 200, 0, 2) ON CONFLICT ("slug") DO NOTHING;',
 ];
 
 export async function POST(req: Request) {

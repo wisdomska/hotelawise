@@ -14,7 +14,6 @@ import {
   saveCopy,
   saveFaq,
   saveTestimonial,
-  saveVenueText,
   setSlotPhoto,
   setTestimonialLive,
   updateGalleryItem,
@@ -161,45 +160,6 @@ export async function deleteTestimonialAction(id: string) {
     async (tx, who) => {
       await deleteTestimonial(tx, who, uuid.parse(id));
       return done('Testimonial deleted.');
-    },
-    SITE,
-  );
-}
-
-const guests = (v: string | boolean | undefined, field: string) => {
-  const t = String(v ?? '').trim();
-  if (!t) return null;
-  const n = Number(t);
-  if (!Number.isInteger(n) || n < 1 || n > 5000) throw Object.assign(new Error('guests'), { field });
-  return n;
-};
-
-export async function saveVenueAction(slug: string, patch: Record<string, string | boolean>) {
-  const s = z.enum(['compound', 'conference']).parse(slug);
-  let min: number | null, max: number | null;
-  try {
-    min = guests(patch.min, 'min');
-    max = guests(patch.max, 'max');
-  } catch (e) {
-    const f = (e as { field?: string }).field ?? 'min';
-    return {
-      ok: false as const,
-      error: 'Check the highlighted fields.',
-      fields: { [f]: 'Enter a whole number of guests, or leave it blank.' },
-    };
-  }
-  const str = (k: string) => (k in patch ? String(patch[k]) : undefined);
-  return act(
-    'content.edit',
-    async (tx, who) => {
-      await saveVenueText(tx, who, s, {
-        name: str('name'),
-        label: str('label'),
-        description: str('description'),
-        min: 'min' in patch ? min : undefined,
-        max: 'max' in patch ? max : undefined,
-      });
-      return done('Venue saved.', 'Live on the home page and the Venues page.');
     },
     SITE,
   );

@@ -15,7 +15,7 @@ type Kind =
   | { t: 'text'; max?: number; min?: number }
   | { t: 'phone' }
   | { t: 'email' }
-  | { t: 'time' }
+  | { t: 'time'; anytime?: boolean }
   | { t: 'bool' }
   | { t: 'money' }
   | { t: 'int'; min: number; max: number }
@@ -29,7 +29,7 @@ export const SETTING_KINDS: Partial<Record<SettingKey, Kind>> = {
   'contact.whatsapp': { t: 'phone' },
   'contact.email': { t: 'email' },
   'contact.address': { t: 'text', min: 5, max: 160 },
-  'hotel.checkIn': { t: 'time' },
+  'hotel.checkIn': { t: 'time', anytime: true },
   'hotel.checkOut': { t: 'time' },
   'hotel.breakfastHours': { t: 'text', min: 3, max: 40 },
   'fees.breakfastPerGuestNightPesewas': { t: 'money' },
@@ -73,7 +73,8 @@ function fromForm(key: string, kind: Kind, raw: string | boolean): unknown {
     case 'email':
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v)) ? String(v).toLowerCase() : bad('Enter an email address.');
     case 'time':
-      return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? v : bad('Use 24-hour time, e.g. 14:00.');
+      if (kind.anytime && v === 'anytime') return v;
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? v : bad('Pick a time from the list.');
     case 'money': {
       const n = Number(String(v).replace(/[^\d.]/g, ''));
       return String(v) !== '' && Number.isFinite(n) && n >= 0 && n <= 100_000 ? Math.round(n * 100) : bad('Enter an amount in GHS.');

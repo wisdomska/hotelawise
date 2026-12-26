@@ -195,12 +195,18 @@ describe('reminders and rental updates', () => {
   it('reminds the day before check-in, with any balance and the links', async () => {
     expect(await n.checkInReminder(booking(), contact, '14:00')).toBe(true);
     const sms = sendSms.mock.calls[0]![1] as string;
-    expect(sms).toContain('see you tomorrow, Kofi. Executive Plus Room, ref AW-7KQ2. Check-in from 14:00');
+    expect(sms).toContain('see you tomorrow, Kofi. Executive Plus Room, ref AW-7KQ2. Check-in from 2pm');
     expect(sms).toContain('GHS 480 is due at the desk');
     expect(sendEmail.mock.calls[0]![2]).toContain('https://hotelawise.com/manage?ref=AW-7KQ2');
     sendSms.mockClear();
     await n.checkInReminder(booking({ paid: 68000, email: null }), contact, '14:00');
     expect(sendSms.mock.calls[0]![1]).not.toContain('due at the desk');
+  });
+
+  it('says any time when check-in is around the clock (D-71)', async () => {
+    sendSms.mockClear();
+    await n.checkInReminder(booking(), contact, 'anytime');
+    expect(sendSms.mock.calls[0]![1]).toContain('Check in any time; the desk is open all night.');
   });
 
   it('reports false when nothing could be sent, so the job tries again', async () => {

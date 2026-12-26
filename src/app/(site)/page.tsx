@@ -15,7 +15,7 @@ import { formatGhs } from '@/lib/money';
 import { leftTonight } from '@/server/content/availability';
 import { contactFrom } from '@/server/content/contact';
 import { hotelJsonLd, shareImage } from '@/server/content/seo';
-import { getSiteData } from '@/server/content/site-data';
+import { getSiteData, type SiteVenue } from '@/server/content/site-data';
 
 export const revalidate = 300;
 
@@ -99,7 +99,6 @@ export default async function HomePage() {
     { name: 'Tables', from: minPrice('longtable', 'shorttable'), image: data.photos['rental.tables']!, alt: 'Foldable event table' },
     { name: 'Chairs', from: minPrice('chair', 'foldchair'), image: data.photos['rental.chairs']!, alt: 'Blue foldable chair' },
   ];
-  const [compound, conference] = data.venues;
 
   return (
     <main id="main" style={{ paddingTop: 0 }}>
@@ -300,76 +299,63 @@ export default async function HomePage() {
         <div style={{ padding: '56px var(--pad) var(--sy)', display: 'flex', flexDirection: 'column', gap: 'var(--hgap)' }}>
           <h2 style={h2}>{c['home.spacesHeading']}</h2>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {[
-              {
-                v: compound,
-                icon: 'tent' as const,
-                capIcon: 'users' as const,
-                tag: 'Outdoor · gated',
-                cap: compound ? `${compound.min}–${compound.max}` : '',
-              },
-              {
-                v: conference,
-                icon: 'presentation' as const,
-                capIcon: 'stairs' as const,
-                tag: 'Indoor · AC',
-                cap: conference?.label ?? '',
-              },
-            ].map(({ v, icon, capIcon, tag, cap }, i) =>
-              v ? (
-                <Link
-                  key={v.slug}
-                  data-mi-nudge-host=""
-                  href="/rent#venues"
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0,1fr) auto',
-                    gap: 16,
-                    alignItems: 'center',
-                    padding: '16px 0',
-                    borderTop: '1px solid rgba(0,0,99,0.16)',
-                    borderBottom: i === 1 ? '1px solid rgba(0,0,99,0.16)' : undefined,
-                    color: '#00003A',
-                    textDecoration: 'none',
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <span
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 14,
-                        background: '#F6E2B3',
-                        color: '#000063',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Icon name={icon} size={24} />
-                    </span>
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <span style={{ fontFamily: 'var(--font-serif)', fontSize: 24, letterSpacing: '-0.03em' }}>{v.name}</span>
-                      <span style={{ fontSize: 13.5, color: 'rgba(0,0,58,0.68)' }}>{tag}</span>
-                    </span>
-                  </span>
-                  <span
+            {data.venues
+              .map((v) => venueLine(v))
+              .map(({ v, icon, capIcon, tag, cap }, i, all) =>
+                v ? (
+                  <Link
+                    key={v.slug}
+                    data-mi-nudge-host=""
+                    href="/rent#venues"
                     style={{
-                      display: 'inline-flex',
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(0,1fr) auto',
+                      gap: 16,
                       alignItems: 'center',
-                      gap: 6,
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 13,
-                      whiteSpace: 'nowrap',
+                      padding: '16px 0',
+                      borderTop: '1px solid rgba(0,0,99,0.16)',
+                      borderBottom: i === all.length - 1 ? '1px solid rgba(0,0,99,0.16)' : undefined,
+                      color: '#00003A',
+                      textDecoration: 'none',
                     }}
                   >
-                    <Icon name={capIcon} size={15} />
-                    {cap}
-                  </span>
-                </Link>
-              ) : null,
-            )}
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <span
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 14,
+                          background: '#F6E2B3',
+                          color: '#000063',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Icon name={icon} size={24} />
+                      </span>
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <span style={{ fontFamily: 'var(--font-serif)', fontSize: 24, letterSpacing: '-0.03em' }}>{v.name}</span>
+                        <span style={{ fontSize: 13.5, color: 'rgba(0,0,58,0.68)' }}>{tag}</span>
+                      </span>
+                    </span>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: 13,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <Icon name={capIcon} size={15} />
+                      {cap}
+                    </span>
+                  </Link>
+                ) : null,
+              )}
             <Link
               href="/rent#venues"
               data-mi-btn="fill"
@@ -530,4 +516,12 @@ export default async function HomePage() {
       </section>
     </main>
   );
+}
+
+/** One line of the home page's venue list. The two original spaces keep their own icon and wording (D-70). */
+function venueLine(v: SiteVenue) {
+  const range = v.min && v.max ? `${v.min}–${v.max}` : v.max ? `Up to ${v.max}` : '';
+  if (v.slug === 'compound') return { v, icon: 'tent' as const, capIcon: 'users' as const, tag: 'Outdoor · gated', cap: range };
+  if (v.slug === 'conference') return { v, icon: 'presentation' as const, capIcon: 'stairs' as const, tag: 'Indoor · AC', cap: v.label };
+  return { v, icon: 'tent' as const, capIcon: 'users' as const, tag: v.label, cap: range };
 }

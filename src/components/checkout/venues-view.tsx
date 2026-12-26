@@ -43,12 +43,12 @@ export function VenuesView({ venues, intro, turnstileSiteKey }: { venues: VenueC
   const [turnstile, setTurnstile] = useState<string | null>(null);
 
   const g = Math.min(v.max, Math.max(v.min, vf.guests));
-  const big = v.min >= 100;
+  const big = v.max > 100;
   const st = big ? 10 : 5;
-  const ticks = big ? [100, 125, 150, 175, 200] : [10, 20, 30, 45, 60];
+  const ticks = guestTicks(v.min, v.max);
   const setG = (n: number) => setVf({ ...vf, guests: Math.min(v.max, Math.max(v.min, n)) });
   const filled = Math.round(((g - v.min) / Math.max(1, v.max - v.min)) * 20);
-  const venueName = v.name.toLowerCase().replace('event ', 'the ').replace('conference', 'the conference');
+  const venueName = `the ${v.name}`;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +62,7 @@ export function VenuesView({ venues, intro, turnstileSiteKey }: { venues: VenueC
       return;
     }
     setSent(r.ref);
-    setVf({ date: '', guests: big ? 150 : 20, name: '', phone: '', notes: '' });
+    setVf({ date: '', guests: ticks[2] ?? v.min, name: '', phone: '', notes: '' });
     notify('Enquiry sent.', 'The events desk will call you within the hour.');
   };
 
@@ -403,4 +403,13 @@ export function VenuesView({ venues, intro, turnstileSiteKey }: { venues: VenueC
       </form>
     </section>
   );
+}
+
+/** Five quick guest counts across a venue's range (admins set the range, D-70). */
+export function guestTicks(min: number, max: number): number[] {
+  if (min === 100 && max === 200) return [100, 125, 150, 175, 200];
+  if (min === 10 && max === 60) return [10, 20, 30, 45, 60];
+  const lo = Math.min(max, Math.max(min, max > 100 ? 10 : 5));
+  const out = [0, 1, 2, 3, 4].map((k) => (k === 4 ? max : Math.max(lo, Math.round((lo + ((max - lo) * k) / 4) / 5) * 5)));
+  return [...new Set(out)];
 }

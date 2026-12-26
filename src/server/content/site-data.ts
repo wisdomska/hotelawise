@@ -125,7 +125,7 @@ export function defaultSiteData(): SiteData {
       description: v.description,
       min: v.capacityMin,
       max: v.capacityMax,
-      image: img(v.image),
+      image: v.image ? img(v.image) : null,
     })),
     faqs: FAQS.map(([q, a]) => ({ q, a })),
     testimonial: { quote: 'Nothing short of extraordinary. Spotless room, incredibly comfortable bed.', from: 'John & Mary P. · Achimota' },
@@ -180,7 +180,7 @@ async function loadFromDatabase(): Promise<SiteData> {
       .select({ bundleId: s.bundleItems.bundleId, qty: s.bundleItems.qty, slug: s.rentalItems.slug })
       .from(s.bundleItems)
       .innerJoin(s.rentalItems, eq(s.rentalItems.id, s.bundleItems.itemId)),
-    d.select().from(s.venues).orderBy(asc(s.venues.position)),
+    d.select().from(s.venues).where(eq(s.venues.retired, false)).orderBy(asc(s.venues.position)),
     d.select().from(s.faqs).where(eq(s.faqs.published, true)).orderBy(asc(s.faqs.position)),
     d.select().from(s.testimonials).where(eq(s.testimonials.status, 'live')).orderBy(asc(s.testimonials.position)).limit(1),
     d.select().from(s.galleryItems).where(eq(s.galleryItems.published, true)).orderBy(asc(s.galleryItems.position)),

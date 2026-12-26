@@ -13,7 +13,6 @@ import {
   saveFaqAction,
   saveGalleryAction,
   saveTestimonialAction,
-  saveVenueAction,
   setSlotAction,
   signPhotoUpload,
   testimonialLiveAction,
@@ -42,7 +41,6 @@ export function ContentScreen({ data }: { data: ContentData }) {
     'Home page',
     'Other pages',
     'Rooms',
-    'Venues',
     'FAQ',
     'Testimonials',
     'Banner',
@@ -109,7 +107,6 @@ export function ContentScreen({ data }: { data: ContentData }) {
           />
         </>
       )}
-      {t === 'Venues' && <VenueForms data={data} />}
       {t === 'FAQ' && <FaqTable rows={data.faqs} />}
       {t === 'Testimonials' && <TestimonialTable rows={data.testimonials} />}
       {t === 'Banner' && (
@@ -202,35 +199,6 @@ function HomeForms({ data }: { data: ContentData }) {
   );
 }
 
-function VenueForms({ data }: { data: ContentData }) {
-  return (
-    <>
-      {data.venues.map((v) => (
-        <SettingsForm
-          key={v.slug}
-          title={v.name}
-          note="Shown on the home page and the Venues page. Photos are in the Photos tab."
-          fields={[
-            { key: 'name', label: 'Name', kind: 'text' },
-            { key: 'label', label: 'Short label', kind: 'text', placeholder: v.slug === 'compound' ? 'Outdoor · gated' : 'Indoor · AC' },
-            { key: 'min', label: 'Fewest guests', kind: 'text', mono: true, hint: 'Leave empty if there’s no minimum.' },
-            { key: 'max', label: 'Most guests', kind: 'text', mono: true },
-            { key: 'description', label: 'Description', kind: 'area' },
-          ]}
-          values={{
-            name: v.name,
-            label: v.label,
-            min: v.min == null ? '' : String(v.min),
-            max: v.max == null ? '' : String(v.max),
-            description: v.description,
-          }}
-          save={(p) => saveVenueAction(v.slug, p)}
-        />
-      ))}
-    </>
-  );
-}
-
 /* ── photo slots ── */
 
 type SlotDef = [key: string, label: string, fit?: 'contain'];
@@ -300,8 +268,8 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
     title: 'Venues page',
     note: '',
     slots: [
-      ['venue.0', 'Event compound'],
-      ['venue.1', 'Conference room'],
+      ['venue.0', "Shops' Compound"],
+      ['venue.1', 'Top Floor Conference Room'],
     ],
   },
   {

@@ -6,7 +6,7 @@ import { CLOUDINARY_FOLDER } from '@/server/content/images';
 import { env } from '@/server/platform/env';
 
 export const UPLOAD_ROOT = `${CLOUDINARY_FOLDER}/uploads`;
-const AREAS = ['photos', 'gallery', 'inventory'] as const;
+const AREAS = ['photos', 'gallery', 'inventory', 'venues'] as const;
 export type UploadArea = (typeof AREAS)[number];
 
 export type SignedUpload = { url: string; apiKey: string; timestamp: number; signature: string; folder: string };

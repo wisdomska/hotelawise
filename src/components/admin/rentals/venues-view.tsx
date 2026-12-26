@@ -5,7 +5,7 @@ import { ENQUIRY_STAGE, type EnquiryStage } from '@/lib/admin/labels';
 import { addDays, formatDayMonth, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { telHref } from '@/lib/phone';
-import type { EnquiryRow } from '@/server/admin/rentals';
+import type { EnquiryRow, VenueAdminRow } from '@/server/admin/rentals';
 import { useAdmin } from '../context';
 import { useExportAction } from '../export';
 import { Kanban } from '../kanban';
@@ -14,11 +14,12 @@ import { Timeline, type TlRow } from '../timeline';
 import type { Action } from '../ui';
 import { useShiftFrom } from './rentals-view';
 import { QuoteModal, useEnquiryMoves } from './ui';
+import { VenueModal, VenueTable } from './venue-list';
 
 const STAGES: EnquiryStage[] = ['new', 'quoted', 'deposit_paid', 'done'];
 
-export function VenuesView({ today, from, rows }: { today: IsoDate; from: IsoDate; rows: EnquiryRow[] }) {
-  const tabs = [['Board', rows.filter((e) => e.stage === 'new').length] as [string, number], 'Calendar'];
+export function VenuesView({ today, from, rows, venues }: { today: IsoDate; from: IsoDate; rows: EnquiryRow[]; venues: VenueAdminRow[] }) {
+  const tabs = [['Board', rows.filter((e) => e.stage === 'new').length] as [string, number], 'Calendar', 'Venues'];
   const [tab, setTab] = useTab(tabs, 'Board');
   const { can, openDrawer, openModal } = useAdmin();
   const moves = useEnquiryMoves();
@@ -38,7 +39,7 @@ export function VenuesView({ today, from, rows }: { today: IsoDate; from: IsoDat
 
   const venueRows: TlRow[] = [];
   for (const e of rows.filter((x) => x.stage !== 'new' && x.stage !== 'lost')) {
-    const label = e.venueSlug === 'compound' ? 'Compound' : 'Conf. room';
+    const label = e.venueSlug === 'compound' ? 'Compound' : e.venueSlug === 'conference' ? 'Conf. room' : e.venue;
     let row = venueRows.find((r) => r.key === label);
     if (!row) venueRows.push((row = { key: label, label, sub: e.venue, bars: [] }));
     row.bars.push({
@@ -56,11 +57,18 @@ export function VenuesView({ today, from, rows }: { today: IsoDate; from: IsoDat
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <PageHeader
         title="Venues & enquiries"
-        sub="The compound (100–200 guests) and the second-floor conference room."
-        actions={can('exports.download') && rows.length ? [exportAction('enquiries', '/admin/venues/export')] : []}
+        sub="Event enquiries, and the spaces guests can enquire about."
+        actions={[
+          ...(tab === 'Venues' && can('inventory.edit')
+            ? [{ label: 'Add venue', icon: 'plus' as const, kind: 'primary' as const, on: () => openModal(<VenueModal v={null} />) }]
+            : []),
+          ...(tab !== 'Venues' && can('exports.download') && rows.length ? [exportAction('enquiries', '/admin/venues/export')] : []),
+        ]}
       />
       <Tabs list={tabs} cur={tab} set={setTab} label="Venue views" />
-      {tab === 'Board' ? (
+      {tab === 'Venues' ? (
+        <VenueTable venues={venues} canEdit={can('inventory.edit')} />
+      ) : tab === 'Board' ? (
         <Kanban
           lanes={STAGES.map((st) => ({
             title: ENQUIRY_STAGE[st],

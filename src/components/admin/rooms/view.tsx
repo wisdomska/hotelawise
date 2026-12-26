@@ -12,6 +12,7 @@ import {
 } from '@/app/admin/(app)/rooms/actions';
 import { ROOM_STATUS, type RoomStatus } from '@/lib/admin/labels';
 import { formatDayMonth, todayInAccra } from '@/lib/dates';
+import { timeOptions } from '@/lib/check-in';
 import { formatGhs } from '@/lib/money';
 import type { RoomTile } from '@/server/admin/bookings';
 import type { RoomTypeRow } from '@/server/admin/rates';
@@ -417,8 +418,18 @@ export function RoomsView(p: Props) {
           readOnly={!sup}
           values={p.policies}
           fields={[
-            { key: 'hotel.checkIn', label: 'Check-in from', kind: 'text', mono: true },
-            { key: 'hotel.checkOut', label: 'Check-out by', kind: 'text', mono: true },
+            {
+              key: 'hotel.checkIn',
+              label: 'Check-in from',
+              kind: 'select',
+              options: timeOptions({ anytime: true, current: String(p.policies['hotel.checkIn'] ?? '') }),
+            },
+            {
+              key: 'hotel.checkOut',
+              label: 'Check-out by',
+              kind: 'select',
+              options: timeOptions({ current: String(p.policies['hotel.checkOut'] ?? '') }),
+            },
             { key: 'booking.depositPercent', label: 'Online deposit (%)', kind: 'text', mono: true },
             { key: 'booking.policyText', label: 'Cancellation policy', kind: 'area', wide: true },
           ]}

@@ -1,5 +1,6 @@
 // Guest and staff messages. Sending never decides whether a booking succeeds:
 // every function here logs and swallows delivery errors.
+import { clockLabel, isAnytime, stayTimesLine } from '@/lib/check-in';
 import 'server-only';
 import { addDays, formatDayMonth, formatShortDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
@@ -10,7 +11,7 @@ import { env } from '@/server/platform/env';
 import type { GuestBooking } from './bookings';
 import type { GuestOrder } from './rentals';
 
-type Contact = { phone: string; email: string };
+type Contact = { phone: string; email: string; checkIn?: string; checkOut?: string };
 
 async function safely(what: string, fn: () => Promise<unknown>): Promise<boolean> {
   try {
@@ -56,7 +57,7 @@ export async function bookingConfirmed(b: GuestBooking, contact: Contact, smsTem
     `Paid: ${formatGhs(b.paid)}`,
     `Balance at the desk: ${formatGhs(due)}`,
     '',
-    'Check-in from 2pm, check-out by 12 noon. The desk is staffed all night, so arrive whenever you arrive.',
+    `${stayTimesLine(contact.checkIn ?? '14:00', contact.checkOut ?? '12:00')} The desk is staffed all night, so arrive whenever you arrive.`,
     'No. 5 Wisepak Lane, New Asofan, Accra. Tell your driver "A-Wise, Wisepak Lane".',
     '',
     `Your booking: ${confirmUrl(b.token)}`,
@@ -174,7 +175,9 @@ export async function checkInReminder(b: GuestBooking, contact: Contact, checkIn
   const due = Math.max(0, b.total - b.paid);
   const msg =
     `Hotel A-Wise: see you tomorrow, ${firstName(b.guestName)}. ${b.variantName} Room${b.roomNumber ? ` ${b.roomNumber}` : ''}, ref ${b.ref}. ` +
-    `Check-in from ${checkInHour}; the desk is open all night.` +
+    (isAnytime(checkInHour)
+      ? 'Check in any time; the desk is open all night.'
+      : `Check-in from ${clockLabel(checkInHour)}; the desk is open all night.`) +
     (due ? ` ${formatGhs(due)} is due at the desk.` : '') +
     ` No. 5 Wisepak Lane, New Asofan. ${contact.phone}`;
   const sent = await Promise.all([

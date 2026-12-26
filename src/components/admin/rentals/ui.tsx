@@ -406,10 +406,10 @@ export function EnquiryDrawer({ spec }: { spec: { ref: string } }) {
 export function QuoteModal({
   e,
 }: {
-  e: { ref: string; who: string; what: string; guests: number; date: string; venueSlug: string; venue: string };
+  e: { ref: string; who: string; what: string; guests: number; date: string; venueSlug: string; venue: string; venueHire?: number };
 }) {
   const { run, busy } = useAction();
-  const venuePrice = e.venueSlug === 'compound' ? 250_000 : 80_000;
+  const venuePrice = e.venueHire ?? 0;
   const L: [string, string, number, number][] = [
     ['venue', `${e.venue} hire (per day)`, venuePrice, 1],
     ['canopy', 'Canopy', 25_000, e.venueSlug === 'compound' ? Math.ceil(e.guests / 40) : 0],

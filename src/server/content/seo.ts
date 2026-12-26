@@ -1,6 +1,7 @@
 // Search and share metadata: Open Graph images and schema.org data for the hotel
 // and its rooms. Prices and contact details come from the same SiteData the
 // pages render, so search results never disagree with the site.
+import { isAnytime } from '@/lib/check-in';
 import { formatGhs } from '@/lib/money';
 import { contactFrom } from './contact';
 import { setting, type SiteData, type SiteImage, type SiteRoom } from './site-data';
@@ -43,7 +44,8 @@ export function hotelJsonLd(data: SiteData) {
     },
     geo: { '@type': 'GeoCoordinates', latitude: pin.lat, longitude: pin.lng },
     hasMap: ct.mapsSearch,
-    checkinTime: setting<string>(data, 'hotel.checkIn'),
+    // schema.org wants a clock time; any-time check-in starts at midnight.
+    checkinTime: isAnytime(setting<string>(data, 'hotel.checkIn')) ? '00:00' : setting<string>(data, 'hotel.checkIn'),
     checkoutTime: setting<string>(data, 'hotel.checkOut'),
     currenciesAccepted: 'GHS',
     paymentAccepted: 'Mobile Money, Visa, Mastercard, Cash',

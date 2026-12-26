@@ -305,35 +305,3 @@ export async function deleteTestimonial(tx: AnyDb, by: Who, id: string) {
     before: { quote: row.quote },
   });
 }
-
-/** Only the fields present in `patch` change; the form sends just what was edited. */
-export async function saveVenueText(
-  tx: AnyDb,
-  by: Who,
-  slug: string,
-  patch: { name?: string; label?: string; description?: string; min?: number | null; max?: number | null },
-) {
-  const [old] = await tx.select().from(s.venues).where(eq(s.venues.slug, slug));
-  if (!old) throw new AdminError('That venue doesn’t exist.');
-  const next = {
-    name: patch.name?.trim().slice(0, 60) || old.name,
-    label: patch.label === undefined ? old.label : patch.label.trim().slice(0, 60),
-    description: patch.description === undefined ? old.description : patch.description.trim().slice(0, 1200),
-    capacityMin: patch.min === undefined ? old.capacityMin : patch.min,
-    capacityMax: patch.max === undefined ? old.capacityMax : patch.max,
-  };
-  if (next.capacityMin != null && next.capacityMax != null && next.capacityMin > next.capacityMax)
-    throw new AdminError('The smallest number of guests is above the largest.', { min: 'Must be below the maximum.' });
-  await tx.update(s.venues).set(next).where(eq(s.venues.slug, slug));
-  await audit(tx, {
-    actor: by,
-    action: 'Edited venue',
-    entity: 'venue',
-    entityId: old.id,
-    target: next.name,
-    ...diff(
-      { name: old.name, label: old.label, description: old.description, capacityMin: old.capacityMin, capacityMax: old.capacityMax },
-      next,
-    ),
-  });
-}

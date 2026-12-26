@@ -1,6 +1,6 @@
 'use server';
 // Venue enquiries: the events desk calls back with a quote.
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isIsoDate, todayInAccra } from '@/lib/dates';
 import { parseGhanaPhone } from '@/lib/phone';
@@ -48,7 +48,10 @@ export async function sendEnquiry(raw: z.input<typeof input>): Promise<EnquiryRe
 
   const ref = await withTransactionDb((db) =>
     db.transaction(async (tx) => {
-      const [venue] = await tx.select().from(schema.venues).where(eq(schema.venues.slug, v.venue));
+      const [venue] = await tx
+        .select()
+        .from(schema.venues)
+        .where(and(eq(schema.venues.slug, v.venue), eq(schema.venues.retired, false)));
       if (!venue) throw new RangeError('Pick a venue.');
       const [customer] = await tx
         .insert(schema.customers)

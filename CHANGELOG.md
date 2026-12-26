@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Admin: Venues & enquiries › Venues adds, edits (with photo and hire price) and removes venues; the venues are now Shops' Compound, Top Floor Conference Room and Events Hall (D-70).
+- Settings: check-in and check-out are picked from a dropdown, and check-in can be "any time" (D-71).
 - Admin: click a value in a table (stock, price, beds, dates…) to open the edit form on that field; add a photo while adding or editing a rental item; the home booking bar's inactive tab is easier to read (D-69).
 - Admin: Export (CSV or Excel) on customers, rental orders, inventory, venue enquiries, inbox, the team, and the Rooms & rates lists (D-68).
 - Admin: add and remove room types and tiers, manage each type's rooms, sort tables by column, and click step numbers to move through forms (D-66).

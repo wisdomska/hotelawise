@@ -269,7 +269,7 @@ export function ItemModal({ item, focus }: { item: ItemRow | null; focus?: ItemF
 }
 
 /** The item's photo in the form: shows the current one, and picks and uploads a new one. */
-function PhotoField(p: { id: string | null; name: string; busy: boolean; onPick: () => void; err?: string }) {
+export function PhotoField(p: { id: string | null; name: string; busy: boolean; onPick: () => void; err?: string }) {
   return (
     <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: 'var(--mute)' }}>
       <span>Photo</span>
@@ -318,7 +318,7 @@ function PhotoField(p: { id: string | null; name: string; busy: boolean; onPick:
           {p.err}
         </span>
       ) : (
-        <span style={{ fontSize: 11.5 }}>JPG or PNG. Shown on the rentals page.</span>
+        <span style={{ fontSize: 11.5 }}>JPG or PNG. Shown on the website.</span>
       )}
     </div>
   );

@@ -22,6 +22,8 @@ import {
   setOrderNote,
   setRepair,
   enquiries,
+  removeVenue,
+  saveVenue,
 } from '@/server/admin/rentals';
 import { isUploadedId } from '@/server/admin/cloudinary';
 import { issueRefund } from '@/server/admin/refunds';
@@ -256,7 +258,75 @@ export async function setItemImageAction(itemId: string, imageId: string) {
   );
 }
 
-/* ── venues ── */
+/* ── venues (D-70) ── */
+
+const wholeGuests = (v: string) => {
+  const t = v.trim();
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isInteger(n) && n >= 1 && n <= 5000 ? n : NaN;
+};
+
+export async function saveVenueAction(raw: {
+  slug: string | null;
+  name: string;
+  label: string;
+  description: string;
+  min: string;
+  max: string;
+  hire: string;
+  imageId?: string | null;
+}) {
+  const errs: Record<string, string> = {};
+  if (raw.name.trim().length < 2) errs.name = 'Give the venue a name.';
+  const min = wholeGuests(raw.min);
+  const max = wholeGuests(raw.max);
+  const hire = cedis(raw.hire);
+  if (Number.isNaN(min)) errs.min = 'A whole number of guests, or leave it blank.';
+  if (max == null || Number.isNaN(max)) errs.max = 'Enter the most guests it holds.';
+  if (!errs.min && !errs.max && min != null && max != null && min > max) errs.min = 'Must be below the most guests.';
+  if (!(hire >= 0) || raw.hire.trim() === '') errs.hire = 'Enter the hire per day (0 if quoted case by case).';
+  if (raw.imageId && (raw.imageId.length > 200 || !isUploadedId(raw.imageId, 'venues')))
+    errs.photo = 'That photo didn’t come from an upload here.';
+  if (raw.slug !== null && !/^[a-z0-9-]{1,60}$/.test(raw.slug)) return { ok: false as const, error: 'That venue doesn’t exist.' };
+  if (Object.keys(errs).length) return { ok: false as const, error: 'Check the highlighted fields.', fields: errs };
+  return act(
+    'inventory.edit',
+    async (tx, who) => {
+      const out = await saveVenue(tx, who, {
+        slug: raw.slug,
+        name: raw.name.trim().slice(0, 60),
+        label: raw.label.trim().slice(0, 60),
+        description: raw.description.trim().slice(0, 1200),
+        min: min as number | null,
+        max: max as number,
+        hire,
+        imageId: raw.imageId || undefined,
+      });
+      return out.created
+        ? done(`${raw.name.trim()} added.`, 'Guests can enquire about it on the rentals page now.')
+        : done('Venue saved.', 'Live on the website.');
+    },
+    { site: true },
+  );
+}
+
+export async function removeVenueAction(slug: string) {
+  if (!/^[a-z0-9-]{1,60}$/.test(slug)) return { ok: false as const, error: 'That venue doesn’t exist.' };
+  return act(
+    'inventory.edit',
+    async (tx, who) => {
+      const r = await removeVenue(tx, who, slug);
+      return done(
+        `${r.name} removed.`,
+        r.retired ? 'It’s off the website. Past enquiries keep it on their records.' : 'It’s off the website.',
+      );
+    },
+    { site: true },
+  );
+}
+
+/* ── venue enquiries ── */
 
 export async function loadEnquiry(r: string) {
   if (!eref.safeParse(r).success) return null;

@@ -1,4 +1,5 @@
 // What the guest sees on "Manage my booking", worded as in Checkout.dc.html.
+import { isClock } from '@/lib/check-in';
 import { addDays, formatShortDate, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { cancelTerms, type GuestBooking } from './bookings';
@@ -75,7 +76,7 @@ export function manageView(
     { k: 'BALANCE AT THE DESK', v: formatGhs(Math.max(0, b.total - b.paid)), color: 'inherit', weight: 400 },
   ];
   const freeDay = addDays(b.checkIn, -Math.ceil(opts.freeHours / 24));
-  const [hh] = opts.checkInTime.split(':');
+  const [hh] = (isClock(opts.checkInTime) ? opts.checkInTime : '14:00').split(':');
   const hourLabel = `${Number(hh) % 12 || 12}${Number(hh) < 12 ? 'am' : 'pm'}`;
   return {
     ref: b.ref ?? '',

@@ -576,6 +576,8 @@ export const venues = pgTable('venues', {
   hirePesewas: integer('hire_pesewas').notNull(),
   imageId: text('image_id'),
   position: smallint('position').notNull().default(0),
+  /** Removed by an admin but kept because enquiries point at it (D-70). */
+  retired: boolean('retired').notNull().default(false),
 });
 
 export const enquiries = pgTable('enquiries', {

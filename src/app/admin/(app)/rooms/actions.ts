@@ -288,7 +288,8 @@ export async function savePoliciesAction(patch: Record<string, string | boolean>
   for (const [k, v] of Object.entries(patch)) {
     const val = String(v).trim();
     if (k === 'hotel.checkIn' || k === 'hotel.checkOut') {
-      if (!time.test(val)) errs[k] = 'Use 24-hour time, like 14:00.';
+      if (k === 'hotel.checkIn' && val === 'anytime') out[k] = val;
+      else if (!time.test(val)) errs[k] = 'Pick a time from the list.';
       else out[k] = val;
     } else if (k === 'booking.depositPercent') {
       const n = Number(val);

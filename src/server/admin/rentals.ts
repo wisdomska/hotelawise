@@ -539,6 +539,146 @@ export async function setItemImage(db: AnyDb, by: Who, itemId: string, imageId: 
   });
 }
 
+/* ───────────── venues (D-70) ───────────── */
+
+export type VenueAdminRow = {
+  slug: string;
+  name: string;
+  label: string;
+  description: string;
+  min: number | null;
+  max: number | null;
+  hire: number;
+  imageId: string | null;
+  enquiries: number;
+};
+
+/** The venues guests can enquire about, in site order. */
+export async function venueList(db: AnyDb): Promise<VenueAdminRow[]> {
+  const rows = await db
+    .select({
+      v: s.venues,
+      enquiries: sql<number>`(select count(*)::int from enquiries e where e.venue_id = ${s.venues.id})`,
+    })
+    .from(s.venues)
+    .where(eq(s.venues.retired, false))
+    .orderBy(asc(s.venues.position), asc(s.venues.name));
+  return rows.map(({ v, enquiries }) => ({
+    slug: v.slug,
+    name: v.name,
+    label: v.label,
+    description: v.description,
+    min: v.capacityMin,
+    max: v.capacityMax,
+    hire: v.hirePesewas,
+    imageId: v.imageId,
+    enquiries: Number(enquiries),
+  }));
+}
+
+export type VenueInput = {
+  /** Null adds a venue. */
+  slug: string | null;
+  name: string;
+  label: string;
+  description: string;
+  min: number | null;
+  max: number | null;
+  hire: number;
+  /** A photo just uploaded; left out to keep the current one. */
+  imageId?: string;
+};
+
+export async function saveVenue(db: AnyDb, by: Who, input: VenueInput) {
+  if (input.min != null && input.max != null && input.min > input.max)
+    throw new BookingStateError('The fewest guests is above the most guests.');
+  const fields = {
+    name: input.name,
+    label: input.label,
+    description: input.description,
+    capacityMin: input.min,
+    capacityMax: input.max,
+    hirePesewas: input.hire,
+    ...(input.imageId ? { imageId: input.imageId } : {}),
+  };
+  return db.transaction(async (tx) => {
+    if (input.slug) {
+      const [old] = await tx
+        .select()
+        .from(s.venues)
+        .where(and(eq(s.venues.slug, input.slug), eq(s.venues.retired, false)))
+        .for('update');
+      if (!old) throw new BookingStateError('That venue no longer exists.');
+      await tx.update(s.venues).set(fields).where(eq(s.venues.id, old.id));
+      await audit(tx, {
+        actor: by,
+        action: 'Edited venue',
+        entity: 'venue',
+        entityId: old.id,
+        target: input.name,
+        before: { guests: `${old.capacityMin ?? ''}–${old.capacityMax ?? ''}`, hire: formatGhs(old.hirePesewas) },
+        after: {
+          guests: `${input.min ?? ''}–${input.max ?? ''}`,
+          hire: formatGhs(input.hire),
+          ...(input.imageId ? { photo: 'changed' } : {}),
+        },
+      });
+      return { created: false, slug: old.slug };
+    }
+    const base =
+      input.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'venue';
+    const slug = `${base.slice(0, 30)}-${crypto.randomUUID().slice(0, 4)}`;
+    const [{ max } = { max: 0 }] = await tx.select({ max: sql<number>`coalesce(max(${s.venues.position}), 0)::int` }).from(s.venues);
+    const [row] = await tx
+      .insert(s.venues)
+      .values({ slug, ...fields, position: Number(max) + 1 })
+      .returning({ id: s.venues.id });
+    await audit(tx, {
+      actor: by,
+      action: 'Added venue',
+      entity: 'venue',
+      entityId: row!.id,
+      target: input.name,
+      after: { guests: `${input.min ?? ''}–${input.max ?? ''}`, hire: formatGhs(input.hire) },
+    });
+    return { created: true, slug };
+  });
+}
+
+/** Deletes a venue, or retires it (hidden everywhere, history intact) when enquiries point at it. */
+export async function removeVenue(db: AnyDb, by: Who, slug: string) {
+  return db.transaction(async (tx) => {
+    const [v] = await tx
+      .select()
+      .from(s.venues)
+      .where(and(eq(s.venues.slug, slug), eq(s.venues.retired, false)))
+      .for('update');
+    if (!v) throw new BookingStateError('That venue no longer exists.');
+    const [{ n } = { n: 0 }] = await tx.select({ n: count() }).from(s.enquiries).where(eq(s.enquiries.venueId, v.id));
+    const open = await tx
+      .select({ id: s.enquiries.id })
+      .from(s.enquiries)
+      .where(and(eq(s.enquiries.venueId, v.id), inArray(s.enquiries.stage, ['new', 'quoted', 'deposit_paid'])))
+      .limit(1);
+    if (open.length) throw new BookingStateError(`${v.name} has open enquiries. Finish or close them first.`);
+    const retired = Number(n) > 0;
+    if (retired) await tx.update(s.venues).set({ retired: true }).where(eq(s.venues.id, v.id));
+    else await tx.delete(s.venues).where(eq(s.venues.id, v.id));
+    await audit(tx, {
+      actor: by,
+      action: 'Removed venue',
+      entity: 'venue',
+      entityId: v.id,
+      target: v.name,
+      after: { kept: retired ? 'on past enquiries' : 'no' },
+    });
+    return { name: v.name, retired };
+  });
+}
+
 /* ───────────── venue enquiries ───────────── */
 
 export type EnquiryRow = {
@@ -549,6 +689,8 @@ export type EnquiryRow = {
   email: string | null;
   venue: string;
   venueSlug: string;
+  /** The venue's hire per day, the quote's starting line. */
+  venueHire: number;
   date: IsoDate;
   guests: number;
   what: string;
@@ -567,6 +709,7 @@ export async function enquiries(db: AnyDb, opts: { from?: IsoDate; upcomingOnly?
       email: s.customers.email,
       venue: s.venues.name,
       venueSlug: s.venues.slug,
+      venueHire: s.venues.hirePesewas,
     })
     .from(s.enquiries)
     .innerJoin(s.customers, eq(s.customers.id, s.enquiries.customerId))
@@ -589,6 +732,7 @@ export async function enquiries(db: AnyDb, opts: { from?: IsoDate; upcomingOnly?
     email: r.email,
     venue: r.venue,
     venueSlug: r.venueSlug,
+    venueHire: r.venueHire,
     date: r.e.eventDate,
     guests: r.e.guests,
     what: r.e.eventType,

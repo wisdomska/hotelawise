@@ -10,7 +10,7 @@ import { getSiteData } from '@/server/content/site-data';
 export const metadata: Metadata = {
   title: 'Rentals & venues',
   description:
-    'Canopies, tables and chairs for weddings, funerals and parties in Accra, and the venue to hold it in: an event compound for 100 to 200 guests and a conference room for up to 60. Reserve online, collect from New Asofan.',
+    'Canopies, tables and chairs for weddings, funerals and parties in Accra, and the venue to hold it in: the Shops’ Compound, the Events Hall or the Top Floor Conference Room. Reserve online, collect from New Asofan.',
   alternates: { canonical: '/rent' },
 };
 
@@ -25,19 +25,21 @@ export default async function RentPage({ searchParams }: { searchParams: Promise
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sy)' }}>
       <RentFlow mode="catalogue" {...props} initialRange={from ? { from, to: to! } : null} />
-      <VenuesView
-        venues={data.venues.map((v) => ({
-          slug: v.slug,
-          name: v.name,
-          label: v.label,
-          description: v.description,
-          min: v.min ?? 1,
-          max: v.max ?? 500,
-          image: v.image,
-        }))}
-        intro={data.content['pages.venueIntro'] ?? ''}
-        turnstileSiteKey={process.env.TURNSTILE_SITE_KEY ?? null}
-      />
+      {data.venues.length > 0 && (
+        <VenuesView
+          venues={data.venues.map((v) => ({
+            slug: v.slug,
+            name: v.name,
+            label: v.label,
+            description: v.description,
+            min: v.min ?? 1,
+            max: v.max ?? 500,
+            image: v.image,
+          }))}
+          intro={data.content['pages.venueIntro'] ?? ''}
+          turnstileSiteKey={process.env.TURNSTILE_SITE_KEY ?? null}
+        />
+      )}
     </div>
   );
 }

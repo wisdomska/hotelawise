@@ -133,7 +133,7 @@ export const BUNDLES: { name: string; pctOff: number; description: string; items
 export const VENUES = [
   {
     slug: 'compound',
-    name: 'Event compound',
+    name: "Shops' Compound",
     label: '100–200 guests',
     capacityMin: 100,
     capacityMax: 200,
@@ -145,14 +145,26 @@ export const VENUES = [
   },
   {
     slug: 'conference',
-    name: 'Conference room',
-    label: '2nd floor',
+    name: 'Top Floor Conference Room',
+    label: 'Top floor',
     capacityMin: 10,
     capacityMax: 60,
     hire: 800,
     image: 'conferenceRoom2' as const,
     position: 1,
     description: 'Big windows, ceiling fans, AC and tables you can arrange how you like. Meetings, trainings, small receptions.',
+  },
+  {
+    // Added Dec 2026; guest numbers and price are set in the admin (D-70).
+    slug: 'events-hall',
+    name: 'Events Hall',
+    label: '',
+    capacityMin: null,
+    capacityMax: 200,
+    hire: 0,
+    image: null,
+    position: 2,
+    description: '',
   },
 ];
 

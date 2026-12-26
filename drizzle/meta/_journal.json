@@ -78,6 +78,13 @@
       "when": 1798305782588,
       "tag": "0010_contact_details",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798305842588,
+      "tag": "0011_venues_admin",
+      "breakpoints": true
     }
   ]
 }

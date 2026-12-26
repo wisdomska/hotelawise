@@ -17,7 +17,12 @@ export async function contactAndTemplate() {
   const data = await getSiteData();
   const ct = contactFrom(data);
   return {
-    contact: { phone: ct.phone, email: ct.email },
+    contact: {
+      phone: ct.phone,
+      email: ct.email,
+      checkIn: setting<string>(data, 'hotel.checkIn'),
+      checkOut: setting<string>(data, 'hotel.checkOut'),
+    },
     smsTemplate: setting<string>(data, 'notify.smsTemplate'),
     hours: { pickupFrom: setting<number>(data, 'rentals.pickupFromHour'), returnBy: setting<number>(data, 'rentals.returnByHour') },
   };

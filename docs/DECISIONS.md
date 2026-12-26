@@ -440,6 +440,14 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-71 Check-in can be any time
+
+Settings › Stay & services and Rooms & rates › Policies pick check-in and check-out times from a dropdown (every half hour) instead of typing them. Check-in also offers "Any time (24 hours)", stored as `anytime`. Then the confirmation email says "Check in any time, check-out by 12 noon.", the day-before reminder says "Check in any time", and the site's structured data gives 00:00. Cancellation terms still count from 2pm on the check-in day, so choosing "any time" doesn't change anyone's refund window.
+
+## D-70 Admins add, edit and remove venues
+
+Venues & enquiries has a Venues tab, run like Rental inventory: each venue has a name, short label, description, photo, fewest and most guests, and hire per day (which starts the quote; 0 means priced case by case). Values in the table open the form on that field. A venue nobody has enquired about is deleted; one with past enquiries is retired (off the website, kept on those enquiries); one with open enquiries can't be removed until they're finished or closed. The home page and the rentals page list whatever venues exist. Migration 0011 adds `venues.retired`, renames the event compound to Shops' Compound and the conference room to Top Floor Conference Room, and adds an Events Hall (up to 200 guests, priced case by case, until the owner sets its details). Venue text moved out of Content into this tab.
+
 ## D-69 Click a value in a table to edit it; item photos in the form; readable inactive tabs
 
 In admin tables, values that can be edited are underlined with dots. Clicking one opens the edit form already on that field's step with the cursor in it: in Rental inventory the name, price, deposit and units owned; in Rooms & rates a room type's name, sleeps, beds and price (room numbers open the rooms manager), a rate rule's dates, rooms and price change, and a promo code's discount, end date and rooms. Clicking elsewhere on the row still opens the whole form. The Add and Edit item form has a Photo field, so a photo can go on with a new item instead of only from the table thumbnail afterwards. On the home page, the inactive booking-bar tab ("Rent for an event" or "Stay") is a solid muted navy instead of 60% faded, and unhovered "What's here" cards fade less, so their text meets WCAG AA contrast (4.5:1).

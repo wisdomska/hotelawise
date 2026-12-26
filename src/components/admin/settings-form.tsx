@@ -19,7 +19,8 @@ export type FormField =
       type?: 'text' | 'email' | 'tel';
     }
   | { key: string; label: string; kind: 'toggle'; hint?: string; locked?: boolean }
-  | { key: string; label: string; kind: 'secret'; hint?: string };
+  | { key: string; label: string; kind: 'secret'; hint?: string }
+  | { key: string; label: string; kind: 'select'; options: { value: string; label: string }[]; hint?: string };
 
 type Values = Record<string, string | boolean>;
 
@@ -163,6 +164,21 @@ function Field({
       {f.kind === 'toggle' ? <span>{f.label}</span> : label}
       {f.kind === 'toggle' ? (
         <Switch checked={!!value} disabled={ro || f.locked} label={f.label} onChange={() => onChange(!value)} />
+      ) : f.kind === 'select' ? (
+        <select
+          id={id}
+          value={String(value ?? '')}
+          disabled={ro}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={err ? true : undefined}
+          style={{ ...inputBase, height: 40, padding: '0 8px', fontFamily: mono }}
+        >
+          {f.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       ) : f.kind === 'area' ? (
         <textarea
           id={id}

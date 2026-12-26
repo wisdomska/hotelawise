@@ -1,3 +1,4 @@
+import { isClock } from '@/lib/check-in';
 // Room bookings: holds, checkout, confirmation from a verified payment, and the
 // guest's own changes. Every figure is recomputed here from the database; the
 // browser's totals are never trusted. Functions take a transaction-capable db
@@ -637,7 +638,8 @@ export async function bookingBy(db: AnyDb, where: { token?: string; ref?: string
 
 /** Check-in time on the day, in Accra (2pm by default). */
 export function checkInInstant(checkIn: IsoDate, checkInTime = '14:00'): Date {
-  const [h, m] = checkInTime.split(':').map(Number);
+  // Any-time check-in keeps the 2pm reference, so cancellation terms don't move (D-71).
+  const [h, m] = (isClock(checkInTime) ? checkInTime : '14:00').split(':').map(Number);
   return accraInstant(checkIn, h ?? 14, m ?? 0);
 }
 
