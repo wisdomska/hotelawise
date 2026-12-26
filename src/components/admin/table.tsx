@@ -17,6 +17,8 @@ export type Cell = {
   sub?: string;
   img?: { src: string | null; alt: string; onClick?: () => void };
   style?: CSSProperties;
+  /** Click the value to edit it: opens the edit form on that field. `label` names the field for screen readers. */
+  edit?: { label: string; on: () => void };
 };
 
 export const c = (t: string | number | null | undefined, kind?: CellKind, sub?: string, tone?: Tone): Cell => ({
@@ -25,6 +27,9 @@ export const c = (t: string | number | null | undefined, kind?: CellKind, sub?: 
   sub,
   tone,
 });
+
+/** A cell whose value opens the edit form on its own field (`can` false leaves it plain). */
+export const editable = (cell: Cell, label: string, on: () => void, can = true): Cell => (can ? { ...cell, edit: { label, on } } : cell);
 
 export type Row = { key: string; on?: () => void; cells: Cell[]; actions?: Action[] };
 export type Col = { label: string; align?: 'left' | 'right' };
@@ -338,6 +343,33 @@ function CellTd({ cl, onOpen, first }: { cl: Cell; onOpen?: () => void; first: b
   const body =
     k === 'chip' ? (
       <span style={chip(cl.tone ?? statusTone(cl.t))}>{cl.t}</span>
+    ) : cl.edit ? (
+      <button
+        type="button"
+        className="aw-edit-cell"
+        onClick={(e) => {
+          e.stopPropagation();
+          cl.edit!.on();
+        }}
+        aria-label={`Edit ${cl.edit.label}: ${cl.t || 'empty'}`}
+        data-tip={`Edit ${cl.edit.label.toLowerCase()}`}
+        style={{
+          padding: '2px 4px',
+          margin: '-2px -4px',
+          border: 'none',
+          borderRadius: 4,
+          background: 'transparent',
+          font: 'inherit',
+          color: 'inherit',
+          textAlign: 'inherit',
+          cursor: 'pointer',
+          textDecoration: 'underline dotted',
+          textDecorationColor: 'var(--mute)',
+          textUnderlineOffset: 3,
+        }}
+      >
+        {cl.t || '—'}
+      </button>
     ) : first && onOpen ? (
       // The first cell opens the row for keyboard users; the whole row opens on click.
       <button

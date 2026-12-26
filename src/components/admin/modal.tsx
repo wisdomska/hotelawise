@@ -2,7 +2,7 @@
 // The admin modal from Admin.dc.html and the pieces modals are built from:
 // step bar, field grid (text, area, select, date), stepper rows, receipt lines
 // and the info note. One modal at a time, hosted by the shell.
-import { useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Stepper } from '@/components/checkout/stepper';
 import { Icon } from '@/components/ui/icon';
@@ -30,8 +30,26 @@ type FrameProps = {
   /** Defaults to Cancel / Back (on later steps). */
   secondary?: { label: string; on: () => void };
   busy?: boolean;
+  /** Label of the field to put the cursor in on open (a table cell's edit link). Open on that field's step too. */
+  focus?: string;
   children?: ReactNode;
 };
+
+/** The control under the field labelled `label` (exact match first, else the label that starts with it). */
+function fieldByLabel(root: HTMLElement, label: string): HTMLElement | null {
+  const want = label.trim().toLowerCase();
+  const labels = [...root.querySelectorAll<HTMLElement>('form label, form span')].filter(
+    (el) => el.children.length === 0 && el.parentElement?.querySelector('input, select, textarea, button'),
+  );
+  const text = (el: HTMLElement) => (el.textContent ?? '').trim().toLowerCase();
+  const hit = labels.find((el) => text(el) === want) ?? labels.find((el) => text(el).startsWith(want));
+  if (!hit) return null;
+  const forId = hit.getAttribute('for');
+  return (
+    (forId && root.querySelector<HTMLElement>(`#${CSS.escape(forId)}`)) ||
+    hit.parentElement!.querySelector('input, select, textarea, button')
+  );
+}
 
 export function ModalFrame(p: FrameProps) {
   const { closeModal } = useAdmin();
@@ -40,6 +58,20 @@ export function ModalFrame(p: FrameProps) {
   const box = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusTrap(box);
+  const focus = p.focus;
+  useEffect(() => {
+    if (!focus || !box.current) return;
+    const root = box.current;
+    // After the focus trap has put the cursor in the first field.
+    const id = requestAnimationFrame(() => {
+      const el = fieldByLabel(root, focus);
+      if (!el) return;
+      el.focus();
+      el.scrollIntoView({ block: 'nearest' });
+      if (el instanceof HTMLInputElement) el.select();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focus]);
   return (
     <div
       ref={box}

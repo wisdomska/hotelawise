@@ -56,9 +56,10 @@ export type RoomTypeSpec = {
   sharedWith?: string;
 };
 
-export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
+export function RoomTypeModal({ t, focus }: { t: RoomTypeSpec; focus?: string }) {
   const { closeModal } = useAdmin();
-  const [step, setStep] = useState(0);
+  // The price and amenities are on the second step (tiers have one step).
+  const [step, setStep] = useState(!t.tier && focus === 'Price per night' ? 1 : 0);
   const { f, set, run, busy, errors, setErrors } = useForm({
     name: t.name,
     displayCode: t.displayCode,
@@ -80,6 +81,7 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
         sub={`A bigger tier of the ${t.parent ?? 'Executive'} room. Beds, amenities and photos come from ${t.parent ?? 'Executive'}.`}
         confirm="Save"
         busy={busy}
+        focus={focus}
         onConfirm={() => {
           const err: Record<string, string> = {};
           if (f.name.trim().length < 2) err.name = 'Give it a name.';
@@ -111,6 +113,7 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
           : 'Changes show on the website and checkout straight away. Photos are in Content › Photos.'
       }
       steps={{ labels: ['Details', 'Amenities & price'], idx: step, go: setStep }}
+      focus={focus}
       confirm={step === 0 ? 'Continue' : 'Save room'}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}
@@ -195,10 +198,10 @@ export type RuleSpec = {
   amount: number;
 };
 
-export function RuleModal({ r, example }: { r: RuleSpec | null; example: { name: string; price: number } }) {
+export function RuleModal({ r, example, focus }: { r: RuleSpec | null; example: { name: string; price: number }; focus?: string }) {
   const roomOpts = useRoomOpts();
   const { closeModal } = useAdmin();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(focus && ['Which rooms', 'Raise or lower'].includes(focus) ? 1 : 0);
   const Y = todayInAccra().slice(0, 4);
   const { f, set, run, busy, errors, setErrors } = useForm({
     name: r?.name ?? '',
@@ -219,6 +222,7 @@ export function RuleModal({ r, example }: { r: RuleSpec | null; example: { name:
       title={r ? 'Edit rate rule' : 'New rate rule'}
       sub="Rules change the nightly price on the website and checkout automatically."
       steps={{ labels: ['When', 'Price change'], idx: step, go: setStep }}
+      focus={focus}
       confirm={step === 0 ? 'Continue' : 'Save rule'}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}
@@ -318,10 +322,10 @@ export type PromoSpec = {
   minNights: number | null;
 };
 
-export function PromoModal({ p }: { p: PromoSpec | null }) {
+export function PromoModal({ p, focus }: { p: PromoSpec | null; focus?: string }) {
   const roomOpts = useRoomOpts();
   const { closeModal } = useAdmin();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(focus && ['Ends', 'Which rooms'].includes(focus) ? 1 : 0);
   const { f, set, run, busy, errors, setErrors } = useForm({
     code: p?.code ?? '',
     type: p?.type ?? 'pct',
@@ -336,6 +340,7 @@ export function PromoModal({ p }: { p: PromoSpec | null }) {
       title={p ? 'Edit promo code' : 'New promo code'}
       sub="Guests enter the code at checkout. It works straight away."
       steps={{ labels: ['Code', 'Limits'], idx: step, go: setStep }}
+      focus={focus}
       confirm={step === 0 ? 'Continue' : 'Save code'}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}

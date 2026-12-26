@@ -458,8 +458,10 @@ export async function setRepair(db: AnyDb, by: Who, itemId: string, delta: 1 | -
 export async function saveItem(
   db: AnyDb,
   by: Who,
-  input: { id: string | null; name: string; spec: string; price: number; deposit: number; stock: number },
+  input: { id: string | null; name: string; spec: string; price: number; deposit: number; stock: number; imageId?: string },
 ) {
+  // A photo picked in the form; leaving it out keeps the current one.
+  const photo = input.imageId ? { imageId: input.imageId, imageAlt: input.name } : {};
   return db.transaction(async (tx) => {
     if (input.id) {
       const [i] = await tx.select().from(s.rentalItems).where(eq(s.rentalItems.id, input.id)).for('update');
@@ -473,6 +475,7 @@ export async function saveItem(
           pricePerDayPesewas: input.price,
           depositPerUnitPesewas: input.deposit,
           stockTotal: input.stock,
+          ...photo,
         })
         .where(eq(s.rentalItems.id, i.id));
       await audit(tx, {
@@ -482,7 +485,12 @@ export async function saveItem(
         entityId: i.id,
         target: input.name,
         before: { price: formatGhs(i.pricePerDayPesewas), deposit: formatGhs(i.depositPerUnitPesewas), stock: i.stockTotal },
-        after: { price: formatGhs(input.price), deposit: formatGhs(input.deposit), stock: input.stock },
+        after: {
+          price: formatGhs(input.price),
+          deposit: formatGhs(input.deposit),
+          stock: input.stock,
+          ...(input.imageId ? { photo: 'changed' } : {}),
+        },
       });
       return { created: false };
     }
@@ -506,6 +514,7 @@ export async function saveItem(
         stockTotal: input.stock,
         isCustom: true,
         position: Number(max) + 1,
+        ...photo,
       })
       .returning({ id: s.rentalItems.id });
     await audit(tx, {
@@ -514,7 +523,7 @@ export async function saveItem(
       entity: 'rental_item',
       entityId: row!.id,
       target: input.name,
-      after: { price: formatGhs(input.price), stock: input.stock },
+      after: { price: formatGhs(input.price), stock: input.stock, ...(input.imageId ? { photo: 'added' } : {}) },
     });
     return { created: true };
   });

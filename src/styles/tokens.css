@@ -375,6 +375,11 @@
 .aw-hov:hover {
   background: var(--hover) !important;
 }
+.aw-edit-cell:hover,
+.aw-edit-cell:focus-visible {
+  background: var(--chip-bg) !important;
+  text-decoration-style: solid !important;
+}
 .aw-row:hover {
   background: var(--hover);
 }

@@ -121,12 +121,13 @@ export function BookingBar() {
               border: 'none',
               borderRadius: 9,
               background: 'transparent',
-              color: '#00003A',
+              // Inactive tab: solid muted navy rather than faded, so it keeps AA contrast (≥ 4.5:1) over the
+              // see-through bar whatever the hero photo behind it.
+              color: tab === t ? '#00003A' : '#3D3D6B',
               fontSize: 14,
               fontWeight: 500,
               whiteSpace: 'nowrap',
-              opacity: tab === t ? 1 : 0.6,
-              transition: `opacity 200ms ease, transform 150ms ${EASE}`,
+              transition: `color 200ms ease, transform 150ms ${EASE}`,
             }}
           >
             {t === 'stay' ? 'Stay' : 'Rent for an event'}

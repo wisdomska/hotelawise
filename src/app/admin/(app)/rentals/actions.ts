@@ -208,6 +208,8 @@ export async function saveItemAction(raw: {
   price: string;
   deposit: string;
   stock: string;
+  /** A photo just uploaded in the form; left out to keep the current one. */
+  imageId?: string | null;
 }) {
   const errs: Record<string, string> = {};
   if (raw.name.trim().length < 2) errs.name = 'Give the item a name.';
@@ -217,6 +219,9 @@ export async function saveItemAction(raw: {
   if (!(price > 0)) errs.price = 'Price must be more than 0.';
   if (raw.deposit.trim() === '' || !(deposit >= 0)) errs.deposit = 'Enter a number.';
   if (raw.stock.trim() === '' || !(stock >= 0)) errs.stock = 'Enter a number.';
+  // Only photos from our own signed inventory uploads.
+  if (raw.imageId && (raw.imageId.length > 200 || !isUploadedId(raw.imageId, 'inventory')))
+    errs.photo = 'That photo didn’t come from an upload here.';
   if (Object.keys(errs).length) return { ok: false as const, error: 'Check the highlighted fields.', fields: errs };
   return act(
     'inventory.edit',
@@ -228,6 +233,7 @@ export async function saveItemAction(raw: {
         price,
         deposit,
         stock,
+        imageId: raw.imageId || undefined,
       });
       return out.created
         ? done(`${raw.name.trim()} added.`, 'It’s on the rentals page now.')

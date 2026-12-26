@@ -49,7 +49,7 @@ export function WhatsHere({ heading, tiles }: { heading: string; tiles: { title:
                   background: '#FFFFFF',
                   border: '1px solid rgba(0,0,99,0.1)',
                   cursor: 'default',
-                  opacity: i === active ? 1 : 0.62,
+                  opacity: i === active ? 1 : 0.85, // faded cards' text stays above AA contrast
                   transition: 'opacity 200ms var(--ease-enter)',
                 }}
               >

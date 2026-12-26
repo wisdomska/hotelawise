@@ -20,7 +20,7 @@ import { useExportAction } from '../export';
 import { ConfirmModal } from '../modal';
 import { KpiGrid, PageHeader, Tabs, useTab, type TabDef } from '../page-parts';
 import { SettingsForm } from '../settings-form';
-import { c, col, DataTable, type Row } from '../table';
+import { c, col, DataTable, editable, type Row } from '../table';
 import { chip, mono, statusTone, type Action } from '../ui';
 import {
   AddRoomModal,
@@ -224,16 +224,18 @@ export function RoomsView(p: Props) {
           cols={[col('CODE'), col('NAME'), col('ROOM NOS.'), col('SLEEPS', 'right'), col('BEDS'), col('PER NIGHT', 'right')]}
           rows={p.types.map<Row>((t) => {
             const open = () => openModal(<RoomTypeModal t={typeSpec(t)} />);
+            const at = (focus: string) => () => openModal(<RoomTypeModal t={typeSpec(t)} focus={focus} />);
+            const rooms = () => openModal(<TypeRoomsModal code={t.code} name={t.name} numbers={t.numbers} />);
             return {
               key: t.code,
               on: sup ? open : undefined,
               cells: [
                 c(t.displayCode, 'chip', undefined, 'mid'),
-                c(t.name, undefined, t.tier ? `Bigger tier of ${parentOf(t)?.name ?? ''}` : t.bathroom),
-                c(t.numbers.join(', '), 'mono'),
-                c(t.sleeps, 'num'),
-                c(t.beds),
-                c(formatGhs(t.price), 'money'),
+                editable(c(t.name, undefined, t.tier ? `Bigger tier of ${parentOf(t)?.name ?? ''}` : t.bathroom), 'Name', at('Name'), sup),
+                editable(c(t.numbers.join(', ') || 'Add rooms', 'mono'), `${t.name} room numbers`, rooms, sup),
+                editable(c(t.sleeps, 'num'), 'Sleeps', at('Sleeps'), sup && !t.tier),
+                editable(c(t.beds), 'Beds', at('Beds'), sup && !t.tier),
+                editable(c(formatGhs(t.price), 'money'), 'Price per night', at('Price per night'), sup),
               ],
               actions: sup
                 ? [
@@ -274,14 +276,15 @@ export function RoomsView(p: Props) {
           cols={[col('RULE'), col('WHEN'), col('ROOMS'), col('CHANGE', 'right'), col('STATUS')]}
           rows={p.rules.map<Row>((r) => {
             const open = () => openModal(<RuleModal r={r} example={example} />);
+            const at = (focus: string) => () => openModal(<RuleModal r={r} example={example} focus={focus} />);
             return {
               key: r.id,
               on: sup ? open : undefined,
               cells: [
                 c(r.name),
-                c(ruleWhen(r)),
-                c(roomsLabel(r.appliesTo?.[0], p.types)),
-                c(ruleChange(r), 'num'),
+                editable(c(ruleWhen(r)), 'When', at('When does it apply'), sup),
+                editable(c(roomsLabel(r.appliesTo?.[0], p.types)), 'Rooms', at('Which rooms'), sup),
+                editable(c(ruleChange(r), 'num'), 'Price change', at('Raise or lower'), sup),
                 c(r.active ? 'Active' : 'Paused', 'chip'),
               ],
               actions: sup
@@ -323,14 +326,20 @@ export function RoomsView(p: Props) {
             const expired = !!x.endsOn && x.endsOn < today;
             const st = expired ? 'Expired' : x.active ? 'Active' : 'Paused';
             const open = () => openModal(<PromoModal p={x} />);
+            const at = (focus: string) => () => openModal(<PromoModal p={x} focus={focus} />);
             return {
               key: x.id,
               on: sup ? open : undefined,
               cells: [
                 c(x.code, 'mono'),
-                c(promoWhat(x), undefined, x.minNights ? `${x.minNights}+ nights` : undefined),
-                c(x.endsOn ? `${expired ? 'Ended' : 'Until'} ${formatDayMonth(x.endsOn)}` : 'No end date', 'mono'),
-                c(roomsLabel(x.appliesTo, p.types)),
+                editable(c(promoWhat(x), undefined, x.minNights ? `${x.minNights}+ nights` : undefined), 'Discount', at('Discount'), sup),
+                editable(
+                  c(x.endsOn ? `${expired ? 'Ended' : 'Until'} ${formatDayMonth(x.endsOn)}` : 'No end date', 'mono'),
+                  'End date',
+                  at('Ends'),
+                  sup,
+                ),
+                editable(c(roomsLabel(x.appliesTo, p.types)), 'Rooms', at('Which rooms'), sup),
                 c(x.usedCount, 'num'),
                 c(st, 'chip'),
               ],

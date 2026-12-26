@@ -2,6 +2,7 @@
 // Rental inventory from Admin.dc.html: items with photo, price, deposit, stock
 // and repair counts, the add/edit item modal, and free units for ten days.
 import { useState } from 'react';
+import { Icon } from '@/components/ui/icon';
 import { signItemUpload } from '@/app/admin/(app)/inventory/actions';
 import { repairAction, saveItemAction, setItemImageAction } from '@/app/admin/(app)/rentals/actions';
 import type { IsoDate } from '@/lib/dates';
@@ -11,7 +12,7 @@ import { useAdmin } from '../context';
 import { useExportAction } from '../export';
 import { FieldGrid, ModalFrame, TextField } from '../modal';
 import { KpiGrid, PageHeader, Tabs, useTab } from '../page-parts';
-import { c, col, DataTable } from '../table';
+import { c, col, DataTable, editable } from '../table';
 import type { Action } from '../ui';
 import { pickFiles, thumb, uploadPhoto } from '../upload';
 import { useAction } from '../use-action';
@@ -111,10 +112,11 @@ function Items({ items, canEdit }: { items: ItemRow[]; canEdit: boolean }) {
             acts.push({ label: 'Send 1 for repair', icon: 'wrench', iconOnly: true, on: repair(it, 1) });
           if (can('inventory.repair') && it.repair > 0)
             acts.push({ label: '1 back from repair', icon: 'check', iconOnly: true, on: repair(it, -1) });
-          if (canEdit) acts.push({ label: 'Edit item', icon: 'edit', iconOnly: true, on: () => openModal(<ItemModal item={it} />) });
+          const edit = (focus?: ItemField) => () => openModal(<ItemModal item={it} focus={focus} />);
+          if (canEdit) acts.push({ label: 'Edit item', icon: 'edit', iconOnly: true, on: edit() });
           return {
             key: it.id,
-            on: canEdit ? () => openModal(<ItemModal item={it} />) : undefined,
+            on: canEdit ? edit() : undefined,
             cells: [
               {
                 t: '',
@@ -128,10 +130,10 @@ function Items({ items, canEdit }: { items: ItemRow[]; canEdit: boolean }) {
                   onClick: canEdit ? () => upload(it) : undefined,
                 },
               },
-              c(it.name, undefined, it.spec),
-              c(formatGhs(it.price), 'money'),
-              c(formatGhs(it.deposit), 'money'),
-              c(it.stock, 'num'),
+              editable(c(it.name, undefined, it.spec), 'Item name', edit('Item name'), canEdit),
+              editable(c(formatGhs(it.price), 'money'), 'Price per day', edit('Price per day'), canEdit),
+              editable(c(formatGhs(it.deposit), 'money'), 'Deposit per unit', edit('Deposit per unit'), canEdit),
+              editable(c(it.stock, 'num'), 'Units owned', edit('Units owned'), canEdit),
               c(it.repair, 'num'),
               c(free, 'num', low(free, it.stock) ? 'Running low' : undefined),
             ],
@@ -187,9 +189,12 @@ function usePhotoUpload() {
   };
 }
 
-export function ItemModal({ item }: { item: ItemRow | null }) {
+type ItemField = 'Item name' | 'Short description' | 'Price per day' | 'Deposit per unit' | 'Units owned';
+
+export function ItemModal({ item, focus }: { item: ItemRow | null; focus?: ItemField }) {
   const { run, busy, errors, setErrors } = useAction();
-  const [step, setStep] = useState(0);
+  // Price, deposit and stock are on the second step.
+  const [step, setStep] = useState(focus && !['Item name', 'Short description'].includes(focus) ? 1 : 0);
   const { closeModal } = useAdmin();
   const cedi = (v: number) => String(v / 100);
   const [f, setF] = useState({
@@ -199,6 +204,19 @@ export function ItemModal({ item }: { item: ItemRow | null }) {
     deposit: item ? cedi(item.deposit) : '',
     stock: item ? String(item.stock) : '',
   });
+  // A photo picked here is uploaded straight away and saved with the item.
+  const [photo, setPhoto] = useState<{ id: string | null; fresh: boolean }>({ id: item?.imageId ?? null, fresh: false });
+  const [uploading, setUploading] = useState(false);
+  const pickPhoto = async () => {
+    const [file] = await pickFiles();
+    if (!file) return;
+    setUploading(true);
+    const up = await uploadPhoto(file, signItemUpload, 1600);
+    setUploading(false);
+    if ('error' in up) return setErrors({ ...errors, photo: up.error });
+    setErrors({ ...errors, photo: '' });
+    setPhoto({ id: up.id, fresh: true });
+  };
   const set = (k: keyof typeof f) => (v: string) => {
     setF((x) => ({ ...x, [k]: v }));
     setErrors({ ...errors, [k]: '' });
@@ -209,9 +227,9 @@ export function ItemModal({ item }: { item: ItemRow | null }) {
       setErrors({});
       return setStep(1);
     }
-    void run(() => saveItemAction({ id: item?.id ?? null, ...f })).then((r) => {
-      // A name error comes back on step one's field.
-      if (!r.ok && r.fields?.name) setStep(0);
+    void run(() => saveItemAction({ id: item?.id ?? null, ...f, imageId: photo.fresh ? photo.id : null })).then((r) => {
+      // Name and photo errors come back on step one's fields.
+      if (!r.ok && (r.fields?.name || r.fields?.photo)) setStep(0);
     });
   };
   return (
@@ -219,6 +237,7 @@ export function ItemModal({ item }: { item: ItemRow | null }) {
       title={item ? 'Edit item' : 'Add a rental item'}
       sub={item ? 'Price changes apply to new reservations only.' : 'It appears on the rentals page as soon as you save.'}
       steps={{ labels: ['Details', 'Price & stock'], idx: step, go: setStep }}
+      focus={focus}
       confirm={step === 0 ? 'Continue' : item ? 'Save item' : 'Add item'}
       onConfirm={next}
       busy={busy}
@@ -235,6 +254,7 @@ export function ItemModal({ item }: { item: ItemRow | null }) {
               placeholder="e.g. 10 × 20 ft, white"
               err={errors.spec}
             />
+            <PhotoField id={photo.id} name={f.name || 'the item'} busy={uploading} onPick={pickPhoto} err={errors.photo} />
           </>
         ) : (
           <>
@@ -245,5 +265,61 @@ export function ItemModal({ item }: { item: ItemRow | null }) {
         )}
       </FieldGrid>
     </ModalFrame>
+  );
+}
+
+/** The item's photo in the form: shows the current one, and picks and uploads a new one. */
+function PhotoField(p: { id: string | null; name: string; busy: boolean; onPick: () => void; err?: string }) {
+  return (
+    <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: 'var(--mute)' }}>
+      <span>Photo</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span
+          style={{
+            width: 96,
+            height: 72,
+            borderRadius: 8,
+            border: '1px solid var(--line2)',
+            background: 'var(--lane)',
+            overflow: 'hidden',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          {p.id ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a small Cloudinary thumbnail
+            <img src={thumb(p.id, 200)} alt={`Photo of ${p.name}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <Icon name="image" size={20} />
+          )}
+        </span>
+        <button
+          type="button"
+          onClick={p.onPick}
+          disabled={p.busy}
+          style={{
+            height: 36,
+            padding: '0 14px',
+            borderRadius: 8,
+            border: '1px solid var(--line2)',
+            background: 'transparent',
+            color: 'var(--ink)',
+            fontSize: 13,
+            cursor: p.busy ? 'wait' : 'pointer',
+          }}
+        >
+          {p.busy ? 'Uploading…' : p.id ? 'Change photo' : 'Add a photo'}
+        </button>
+      </div>
+      {p.err ? (
+        <span role="alert" style={{ color: 'var(--red)', fontSize: 12 }}>
+          {p.err}
+        </span>
+      ) : (
+        <span style={{ fontSize: 11.5 }}>JPG or PNG. Shown on the rentals page.</span>
+      )}
+    </div>
   );
 }
