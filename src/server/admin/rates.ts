@@ -24,6 +24,7 @@ export type RoomTypeRow = {
   price: number;
   numbers: string[];
   sleeps: number;
+  includedGuests: number;
   beds: string;
   bathroom: string;
   bestFor: string;
@@ -43,6 +44,7 @@ export async function roomTypeRows(db: AnyDb): Promise<RoomTypeRow[]> {
         price: s.rateVariants.pricePesewas,
         typeCode: s.roomTypes.code,
         sleeps: s.roomTypes.sleeps,
+        includedGuests: s.roomTypes.includedGuests,
         beds: s.roomTypes.beds,
         bathroom: s.roomTypes.bathroom,
         bestFor: s.roomTypes.bestFor,
@@ -51,7 +53,8 @@ export async function roomTypeRows(db: AnyDb): Promise<RoomTypeRow[]> {
       })
       .from(s.rateVariants)
       .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
-      .orderBy(asc(s.rateVariants.position)),
+      // Tiers sit right under their base type: Standard, Standard Plus, Executive, Executive Plus…
+      .orderBy(asc(s.roomTypes.position), asc(s.rateVariants.position)),
     db
       .select({ number: s.rooms.number, code: s.rateVariants.code })
       .from(s.rooms)
@@ -67,6 +70,7 @@ export async function roomTypeRows(db: AnyDb): Promise<RoomTypeRow[]> {
     price: v.price,
     numbers: rs.filter((r) => r.code === v.code).map((r) => r.number),
     sleeps: v.sleeps,
+    includedGuests: v.includedGuests,
     beds: v.beds,
     bathroom: v.bathroom,
     bestFor: v.bestFor,
@@ -85,6 +89,7 @@ export async function saveRoomType(
     price: number;
     beds?: string;
     sleeps?: number;
+    includedGuests?: number;
     bathroom?: string;
     bestFor?: string;
     amenities?: string[];
@@ -108,6 +113,7 @@ export async function saveRoomType(
         name: input.name,
         beds: input.beds ?? t.beds,
         sleeps: input.sleeps ?? t.sleeps,
+        includedGuests: input.includedGuests ?? t.includedGuests,
         bathroom: input.bathroom ?? t.bathroom,
         bestFor: input.bestFor ?? t.bestFor,
         amenities: input.amenities ?? t.amenities,

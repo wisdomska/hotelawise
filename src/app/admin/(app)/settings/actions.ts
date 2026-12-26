@@ -14,6 +14,7 @@ const SECTION_KEYS: Record<string, SettingKey[]> = {
     'hotel.breakfastHours',
     'fees.breakfastPerGuestNightPesewas',
     'fees.roomServicePesewas',
+    'fees.extraGuestPerNightPesewas',
   ],
   Payments: ['booking.payAtHotel', 'booking.depositPercent'],
   'Taxes & levies': ['tax.included', 'tax.vatPercent', 'tax.nhilPercent', 'tax.getfundPercent', 'tax.tourismPercent'],

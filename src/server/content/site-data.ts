@@ -22,6 +22,8 @@ export type SiteRoom = {
   blurb: string;
   beds: string;
   sleeps: number;
+  /** Guests the nightly price covers; more pay the extra-guest fee (D-65). */
+  includedGuests: number;
   bathroom: string;
   bestFor: string;
   amenities: string[];
@@ -79,20 +81,23 @@ export function defaultSiteData(): SiteData {
     settings: { ...SEED_SETTINGS },
     content: { ...SEED_CONTENT },
     rooms: ROOM_TYPES.map((t) => {
-      const variants = t.variants.map((v) => ({
-        code: v.code as VariantCode,
-        displayCode: v.displayCode,
-        name: v.name,
-        note: 'note' in v ? v.note : null,
-        price: GHS(v.price),
-        roomCount: ((t.rooms as Record<string, readonly string[]>)[v.code] ?? []).length,
-      }));
+      const variants = t.variants
+        .filter((v) => ((t.rooms as Record<string, readonly string[]>)[v.code] ?? []).length > 0)
+        .map((v) => ({
+          code: v.code as VariantCode,
+          displayCode: v.displayCode,
+          name: v.name,
+          note: 'note' in v ? v.note : null,
+          price: GHS(v.price),
+          roomCount: ((t.rooms as Record<string, readonly string[]>)[v.code] ?? []).length,
+        }));
       return {
         code: t.code,
         name: t.name,
         blurb: SEED_CONTENT[`rooms.blurb.${t.code}`] ?? '',
         beds: t.beds,
         sleeps: t.sleeps,
+        includedGuests: t.includedGuests,
         bathroom: t.bathroom,
         bestFor: t.bestFor,
         amenities: [...t.amenities],
@@ -161,8 +166,8 @@ async function loadFromDatabase(): Promise<SiteData> {
   ] = await Promise.all([
     d.select().from(s.settings),
     d.select().from(s.contentBlocks),
-    d.select().from(s.roomTypes).orderBy(asc(s.roomTypes.position)),
-    d.select().from(s.rateVariants).orderBy(asc(s.rateVariants.position)),
+    d.select().from(s.roomTypes).where(eq(s.roomTypes.retired, false)).orderBy(asc(s.roomTypes.position)),
+    d.select().from(s.rateVariants).where(eq(s.rateVariants.retired, false)).orderBy(asc(s.rateVariants.position)),
     d
       .select({ number: s.rooms.number, rateVariantId: s.rooms.rateVariantId })
       .from(s.rooms)
@@ -192,32 +197,36 @@ async function loadFromDatabase(): Promise<SiteData> {
   return {
     settings: { ...fallback.settings, ...Object.fromEntries(settingsRows.map((r) => [r.key, r.value])) },
     content,
-    rooms: types.map((t) => {
-      const vs = variants
-        .filter((v) => v.roomTypeId === t.id)
-        .map((v) => ({
-          code: v.code as VariantCode,
-          displayCode: v.displayCode,
-          name: v.name,
-          note: v.note,
-          price: v.pricePesewas,
-          roomCount: rooms.filter((r) => r.rateVariantId === v.id).length,
-          id: v.id,
-        }));
-      return {
-        code: t.code,
-        name: t.name,
-        blurb: content[`rooms.blurb.${t.code}`] || t.blurb,
-        beds: t.beds,
-        sleeps: t.sleeps,
-        bathroom: t.bathroom,
-        bestFor: t.bestFor,
-        amenities: t.amenities,
-        variants: vs.map(({ id: _id, ...v }) => v),
-        from: vs.length ? Math.min(...vs.map((v) => v.price)) : 0,
-        roomNumbers: rooms.filter((r) => vs.some((v) => v.id === r.rateVariantId)).map((r) => r.number),
-      };
-    }),
+    rooms: types
+      .map((t) => {
+        // A tier with no rooms yet (a new Standard Plus) stays off the site until rooms are moved into it.
+        const vs = variants
+          .filter((v) => v.roomTypeId === t.id && rooms.some((r) => r.rateVariantId === v.id))
+          .map((v) => ({
+            code: v.code as VariantCode,
+            displayCode: v.displayCode,
+            name: v.name,
+            note: v.note,
+            price: v.pricePesewas,
+            roomCount: rooms.filter((r) => r.rateVariantId === v.id).length,
+            id: v.id,
+          }));
+        return {
+          code: t.code,
+          name: t.name,
+          blurb: content[`rooms.blurb.${t.code}`] || t.blurb,
+          beds: t.beds,
+          sleeps: t.sleeps,
+          includedGuests: t.includedGuests,
+          bathroom: t.bathroom,
+          bestFor: t.bestFor,
+          amenities: t.amenities,
+          variants: vs.map(({ id: _id, ...v }) => v),
+          from: vs.length ? Math.min(...vs.map((v) => v.price)) : 0,
+          roomNumbers: rooms.filter((r) => vs.some((v) => v.id === r.rateVariantId)).map((r) => r.number),
+        };
+      })
+      .filter((r) => r.variants.length > 0),
     photos,
     rentals: items.map((i) => ({
       slug: i.slug,

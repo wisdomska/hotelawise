@@ -15,7 +15,7 @@ const rules: RateRule[] = [
     amount: 15,
     active: true,
   },
-  { id: 'r2', name: 'Weekend nights', kind: 'weekend', appliesTo: ['DBL'], direction: 'up', unit: 'ghs', amount: 3000, active: true },
+  { id: 'r2', name: 'Weekend nights', kind: 'weekend', appliesTo: ['TWN'], direction: 'up', unit: 'ghs', amount: 3000, active: true },
   {
     id: 'r3',
     name: 'Long stay',
@@ -47,7 +47,7 @@ describe('stayPrice', () => {
     expect(p).toMatchObject({ base: 30000, total: 30000, lines: [] });
   });
   it('adds GHS 30 on Friday and Saturday nights for the Double only', () => {
-    const dbl = stayPrice('DBL', 40000, '2026-10-29', 3, rules); // Thu, Fri, Sat
+    const dbl = stayPrice('TWN', 40000, '2026-10-29', 3, rules); // Thu, Fri, Sat
     expect(dbl.nightly).toEqual([40000, 43000, 43000]);
     expect(dbl.lines).toEqual([{ name: 'Weekend nights', amount: 6000 }]);
     expect(stayPrice('VIP', 30000, '2026-10-30', 1, rules).total).toBe(30000);
@@ -58,7 +58,7 @@ describe('stayPrice', () => {
     expect(stayPrice('STD', 15000, '2027-01-03', 1, rules).total).toBe(15000);
   });
   it('gives long stays 10% off every night, computed on base (no compounding)', () => {
-    const p = stayPrice('DBL', 40000, '2026-12-19', 7, rules);
+    const p = stayPrice('TWN', 40000, '2026-12-19', 7, rules);
     // 19 Dec Sat: +3000 −4000; 20 Dec Sun: +6000 −4000; 21–24 Mon–Thu: +6000 −4000; 25 Fri: +6000 +3000 −4000
     expect(p.nightly).toEqual([39000, 42000, 42000, 42000, 42000, 42000, 45000]);
   });

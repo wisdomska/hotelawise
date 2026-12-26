@@ -431,3 +431,11 @@ Deactivating someone keeps their email taken, so a person invited with the wrong
 ## D-63 Guests pick their room number
 
 After choosing a room type on the booking page, a small "Pick your room" list opens under it with the free room numbers of that type for the chosen dates, and the first one is picked by default. The hold is placed on that exact room. If someone takes it in the meantime the guest is told and the list refreshes. The number shows in the booking summary, on the confirmation page, in the confirmation and reminder messages and on Manage booking. This replaces the part of D-55 that hid how many rooms are left: the list of free numbers shows it. If a stay is later moved to other dates, the desk or the system may assign another room of the same type, and the guest sees the new number on Manage booking. The desk's New booking modal no longer claims the room "comes off the website" on save. A room type still only sells out when every room of that type is taken.
+
+## D-64 Double is now Twin (TWN)
+
+The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rate rules, promo codes, content and photo slots. Migration 0008 renames the stored data and can run more than once. `/rooms/DBL` redirects permanently to `/rooms/TWN`.
+
+## D-65 Extra guests pay per night
+
+Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.

@@ -60,6 +60,7 @@ export function SettingsScreen({
           txt('hotel.breakfastHours', 'Breakfast hours', { mono: true }),
           txt('fees.breakfastPerGuestNightPesewas', 'Breakfast (GHS per guest per day)', { mono: true }),
           txt('fees.roomServicePesewas', 'Room service fee (GHS)', { mono: true }),
+          txt('fees.extraGuestPerNightPesewas', 'Extra guest (GHS per guest per night)', { mono: true }),
         ])}
       {t === 'Payments' && (
         <>

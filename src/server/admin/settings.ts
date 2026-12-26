@@ -34,6 +34,7 @@ export const SETTING_KINDS: Partial<Record<SettingKey, Kind>> = {
   'hotel.breakfastHours': { t: 'text', min: 3, max: 40 },
   'fees.breakfastPerGuestNightPesewas': { t: 'money' },
   'fees.roomServicePesewas': { t: 'money' },
+  'fees.extraGuestPerNightPesewas': { t: 'money' },
   'booking.payAtHotel': { t: 'bool' },
   'booking.depositPercent': { t: 'int', min: 0, max: 100 },
   'tax.included': { t: 'bool' },

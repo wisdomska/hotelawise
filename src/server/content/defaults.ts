@@ -18,6 +18,7 @@ export const SEED_SETTINGS = {
   'hotel.breakfastHours': '07:00–10:00',
   'fees.breakfastPerGuestNightPesewas': 5000, // confirm
   'fees.roomServicePesewas': 2000,
+  'fees.extraGuestPerNightPesewas': 5000, // per guest above the room's included guests, per night (D-65)
   // Booking and payment policy
   'booking.depositPercent': 30, // confirm
   'booking.payAtHotel': true,
@@ -98,7 +99,7 @@ export const SEED_CONTENT: Record<string, string> = {
     'More room to spread out, a desk that faces the window and an upgraded bathroom with a rain shower. Two tiers, same care. Pick the size that suits the trip.',
   'rooms.blurb.VIP':
     'Premium finishes, a mini fridge, and the VIP bathroom with the good shower. For the anniversary, the promotion, or the night you simply deserve it.',
-  'rooms.blurb.DBL':
+  'rooms.blurb.TWN':
     "Two double beds, one bill. Built for families, cousins in town for a wedding, or friends who'd rather share than split up.",
 };
 

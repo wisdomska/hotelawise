@@ -29,7 +29,7 @@ import {
 
 const uuid = z.string().uuid();
 const pesewas = (v: string) => Math.round(Number(String(v).replace(/[^\d.]/g, '')) * 100);
-const ROOMS = ['all', 'STD', 'EXE', 'VIP', 'DBL'] as const;
+const ROOMS = ['all', 'STD', 'EXE', 'VIP', 'TWN'] as const;
 const site = { site: true };
 
 export async function loadRoomNumbers() {
@@ -44,6 +44,7 @@ export async function saveRoomTypeAction(raw: {
   price: string;
   beds: string;
   sleeps: string;
+  includedGuests?: string;
   bathroom: string;
   bestFor: string;
   amenities: string;
@@ -75,6 +76,12 @@ export async function saveRoomTypeAction(raw: {
           : {
               beds: raw.beds.trim().slice(0, 60),
               sleeps: z.coerce.number().int().min(1).max(8).parse(raw.sleeps),
+              includedGuests: z.coerce
+                .number()
+                .int()
+                .min(1)
+                .max(8)
+                .parse(raw.includedGuests ?? '2'),
               bathroom: raw.bathroom.trim().slice(0, 80),
               bestFor: raw.bestFor.trim().slice(0, 120),
               amenities,

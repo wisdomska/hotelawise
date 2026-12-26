@@ -22,6 +22,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     name: r.name,
     beds: r.beds,
     sleeps: r.sleeps,
+    includedGuests: r.includedGuests,
     image: data.photos[`room.${r.code}`]!,
     variants: r.variants.map((v) => ({ code: v.code, name: v.name, price: v.price })),
   }));
@@ -33,6 +34,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
       fees={{
         breakfastPerGuestNight: setting<number>(data, 'fees.breakfastPerGuestNightPesewas'),
         roomService: setting<number>(data, 'fees.roomServicePesewas'),
+        extraGuestPerNight: setting<number>(data, 'fees.extraGuestPerNightPesewas') ?? 0,
       }}
       depositPercent={setting<number>(data, 'booking.depositPercent')}
       payAtHotel={setting<boolean>(data, 'booking.payAtHotel') !== false}

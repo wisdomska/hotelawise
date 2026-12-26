@@ -2,7 +2,7 @@
 // the reserve card (a drawer on phones) and similar rooms.
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { AnyIconName } from '@/components/ui/icon';
 import { Icon } from '@/components/ui/icon';
 import { priceLabel } from '@/components/site/key-card';
@@ -65,6 +65,8 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export default async function RoomPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
   const [{ code }, search, data] = await Promise.all([params, searchParams, getSiteData()]);
+  // Double (DBL) was renamed Twin (TWN, D-64); old links keep working.
+  if (code.toLowerCase() === 'dbl') permanentRedirect('/rooms/TWN');
   const room = findRoom(data, code);
   if (!room) notFound();
   const [left, contact] = [await leftTonight(data), contactFrom(data)];
@@ -189,6 +191,7 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
             rules={data.rateRules}
             breakfastPerGuestNight={setting<number>(data, 'fees.breakfastPerGuestNightPesewas')}
             roomServiceFee={setting<number>(data, 'fees.roomServicePesewas')}
+            extraGuestPerNight={setting<number>(data, 'fees.extraGuestPerNightPesewas') ?? 0}
             holdMinutes={setting<number>(data, 'booking.holdMinutes')}
             left={left[room.code]}
             contact={{ phone: contact.phone, tel: contact.tel, wa: contact.wa }}

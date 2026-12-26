@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Rooms: Double is now Twin (TWN); a Standard Plus tier (GHS 200) is ready for rooms; guests above what a room's price covers pay GHS 50 each per night (D-64, D-65).
 - Booking: after picking a room type, guests pick their room number from the free ones; it shows on the confirmation, messages and Manage booking (D-63).
 - Admin: Users & permissions can remove a person, so their email can be invited again; past records keep their name (D-62).
 

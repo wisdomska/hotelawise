@@ -45,6 +45,7 @@ export type PricingContext = {
   rules: RateRule[];
   breakfastPerGuestNight: number;
   roomService: number;
+  extraGuestPerNight: number;
   depositPercent: number;
   payAtHotel: boolean;
   holdMinutes: number;
@@ -73,6 +74,7 @@ export async function loadPricing(db: AnyDb): Promise<PricingContext> {
     })),
     breakfastPerGuestNight: num('fees.breakfastPerGuestNightPesewas'),
     roomService: num('fees.roomServicePesewas'),
+    extraGuestPerNight: num('fees.extraGuestPerNightPesewas'),
     depositPercent: num('booking.depositPercent'),
     payAtHotel: (st.get('booking.payAtHotel') ?? SEED_SETTINGS['booking.payAtHotel']) !== false,
     holdMinutes: num('booking.holdMinutes'),
@@ -107,6 +109,7 @@ async function variantByCode(db: AnyDb, code: string) {
       name: s.rateVariants.name,
       price: s.rateVariants.pricePesewas,
       sleeps: s.roomTypes.sleeps,
+      includedGuests: s.roomTypes.includedGuests,
     })
     .from(s.rateVariants)
     .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
@@ -289,7 +292,13 @@ export async function checkout(db: AnyDb, input: CheckoutInput): Promise<Checkou
     if (!alloc?.active || (alloc.holdExpiresAt && alloc.holdExpiresAt <= now)) throw new HoldExpiredError();
 
     const [v] = await tx
-      .select({ code: s.rateVariants.code, name: s.rateVariants.name, price: s.rateVariants.pricePesewas, sleeps: s.roomTypes.sleeps })
+      .select({
+        code: s.rateVariants.code,
+        name: s.rateVariants.name,
+        price: s.rateVariants.pricePesewas,
+        sleeps: s.roomTypes.sleeps,
+        includedGuests: s.roomTypes.includedGuests,
+      })
       .from(s.rateVariants)
       .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
       .where(eq(s.rateVariants.id, b.rateVariantId));
@@ -298,14 +307,18 @@ export async function checkout(db: AnyDb, input: CheckoutInput): Promise<Checkou
     const guests = Math.min(Math.max(1, input.guests), v!.sleeps);
     const promo = input.promoCode ? await findPromo(tx, input.promoCode) : null;
     const q = quoteStay({
-      variant: { code: v!.code as VariantCode, name: v!.name, price: v!.price },
+      variant: { code: v!.code as VariantCode, name: v!.name, price: v!.price, includedGuests: v!.includedGuests },
       checkIn: b.checkIn,
       checkOut: b.checkOut,
       guests,
       breakfast: input.breakfast,
       roomService: input.roomService,
       rules: pricing.rules,
-      fees: { breakfastPerGuestNight: pricing.breakfastPerGuestNight, roomService: pricing.roomService },
+      fees: {
+        breakfastPerGuestNight: pricing.breakfastPerGuestNight,
+        roomService: pricing.roomService,
+        extraGuestPerNight: pricing.extraGuestPerNight,
+      },
       depositPercent: pricing.depositPercent,
       promo,
       today: todayInAccra(now),
@@ -684,18 +697,22 @@ export type DateChangeCheck = { ok: true; newTotal: number; due: number } | { ok
 
 export async function repriceFor(tx: AnyDb, b: GuestBooking, checkIn: IsoDate, checkOut: IsoDate, now: Date) {
   const pricing = await loadPricing(tx);
-  const [v] = await tx.select().from(s.rateVariants).where(eq(s.rateVariants.code, b.variantCode));
+  const v = await variantByCode(tx, b.variantCode);
   const hadRoomService = b.lines.some((l) => l.label === 'ROOM SERVICE');
   const promo = b.promoCode ? await findPromo(tx, b.promoCode) : null;
   return quoteStay({
-    variant: { code: v!.code as VariantCode, name: v!.name, price: v!.pricePesewas },
+    variant: { code: v!.code as VariantCode, name: v!.name, price: v!.price, includedGuests: v!.includedGuests },
     checkIn,
     checkOut,
     guests: b.guests,
     breakfast: b.breakfast,
     roomService: hadRoomService,
     rules: pricing.rules,
-    fees: { breakfastPerGuestNight: pricing.breakfastPerGuestNight, roomService: pricing.roomService },
+    fees: {
+      breakfastPerGuestNight: pricing.breakfastPerGuestNight,
+      roomService: pricing.roomService,
+      extraGuestPerNight: pricing.extraGuestPerNight,
+    },
     depositPercent: pricing.depositPercent,
     promo,
     today: todayInAccra(now),

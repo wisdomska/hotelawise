@@ -12,7 +12,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Rooms',
-  description: 'Standard, Executive, VIP and Double rooms in New Asofan, Accra. Per room, per night, no hidden fees. From GHS 150.',
+  description: 'Standard, Executive, VIP and Twin rooms in New Asofan, Accra. Per room, per night, no hidden fees. From GHS 150.',
   alternates: { canonical: '/rooms' },
 };
 

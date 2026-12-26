@@ -48,7 +48,7 @@ export type AvailabilityResult = { ok: true; free: number } | { ok: false; error
 
 const stayQuery = z
   .object({
-    variant: z.enum(['STD', 'EXE', 'EXE_PLUS', 'VIP', 'DBL']),
+    variant: z.enum(['STD', 'EXE', 'EXE_PLUS', 'VIP', 'TWN']),
     checkIn: z.string().refine(isIsoDate),
     checkOut: z.string().refine(isIsoDate),
   })

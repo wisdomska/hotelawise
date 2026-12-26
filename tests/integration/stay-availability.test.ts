@@ -12,11 +12,11 @@ beforeAll(async () => {
   h = await freshDb('stay_availability');
   const [type] = await h.db
     .insert(schema.roomTypes)
-    .values({ code: 'DBL', name: 'Double', beds: '2 double beds', sleeps: 4, bathroom: 'Private bathroom' })
+    .values({ code: 'TWN', name: 'Twin', beds: '2 double beds', sleeps: 4, bathroom: 'Private bathroom' })
     .returning();
   const [variant] = await h.db
     .insert(schema.rateVariants)
-    .values({ roomTypeId: type!.id, code: 'DBL', displayCode: 'DBL', name: 'Double', pricePesewas: 40000 })
+    .values({ roomTypeId: type!.id, code: 'TWN', displayCode: 'TWN', name: 'Twin', pricePesewas: 40000 })
     .returning();
   variantId = variant!.id;
   const rooms = await h.db
@@ -31,7 +31,7 @@ beforeAll(async () => {
 afterAll(async () => h?.drop());
 
 const now = new Date('2027-03-01T10:00:00Z');
-const free = (ci: string, co: string, at = now) => freeRoomsForStay(h.db, 'DBL', ci, co, at);
+const free = (ci: string, co: string, at = now) => freeRoomsForStay(h.db, 'TWN', ci, co, at);
 
 describe('free rooms for a stay', () => {
   it('counts every sellable room when nothing is booked', async () => {

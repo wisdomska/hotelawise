@@ -217,8 +217,15 @@ export async function deskVariants(db: AnyDb): Promise<DeskVariant[]> {
 export async function deskQuote(db: AnyDb, input: { variant: string; checkIn: IsoDate; nights: number; guests: number }, now = new Date()) {
   const checkOut = addDays(input.checkIn, input.nights);
   const [v] = await db
-    .select({ id: s.rateVariants.id, code: s.rateVariants.code, name: s.rateVariants.name, price: s.rateVariants.pricePesewas })
+    .select({
+      id: s.rateVariants.id,
+      code: s.rateVariants.code,
+      name: s.rateVariants.name,
+      price: s.rateVariants.pricePesewas,
+      includedGuests: s.roomTypes.includedGuests,
+    })
     .from(s.rateVariants)
+    .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
     .where(eq(s.rateVariants.code, input.variant));
   if (!v) throw new RangeError('Pick a room type.');
   const free = rowsOf<{ number: string }>(
@@ -236,14 +243,18 @@ export async function deskQuote(db: AnyDb, input: { variant: string; checkIn: Is
   ).map((r) => r.number);
   const pricing = await loadPricing(db);
   const q = quoteStay({
-    variant: { code: v.code as VariantCode, name: v.name, price: v.price },
+    variant: { code: v.code as VariantCode, name: v.name, price: v.price, includedGuests: v.includedGuests },
     checkIn: input.checkIn,
     checkOut,
     guests: input.guests,
     breakfast: false,
     roomService: false,
     rules: pricing.rules,
-    fees: { breakfastPerGuestNight: pricing.breakfastPerGuestNight, roomService: pricing.roomService },
+    fees: {
+      breakfastPerGuestNight: pricing.breakfastPerGuestNight,
+      roomService: pricing.roomService,
+      extraGuestPerNight: pricing.extraGuestPerNight,
+    },
     depositPercent: pricing.depositPercent,
     promo: null,
     today: todayInAccra(now),

@@ -33,6 +33,7 @@ export type BookRoom = {
   name: string;
   beds: string;
   sleeps: number;
+  includedGuests: number;
   image: SiteImageT;
   variants: { code: VariantCode; name: string; price: number }[];
 };
@@ -40,7 +41,7 @@ export type BookRoom = {
 export type BookFlowProps = {
   rooms: BookRoom[];
   rules: RateRule[];
-  fees: { breakfastPerGuestNight: number; roomService: number };
+  fees: { breakfastPerGuestNight: number; roomService: number; extraGuestPerNight: number };
   depositPercent: number;
   payAtHotel: boolean;
   freeHours: number;
@@ -106,7 +107,8 @@ export function BookFlow(p: BookFlowProps) {
   const validInitCi = init.ci && init.ci >= today ? init.ci : today;
   const [ci, setCi] = useState<IsoDate>(validInitCi);
   const [co, setCo] = useState<IsoDate>(init.co && init.co > validInitCi ? init.co : addDays(validInitCi, 2));
-  const [guests, setGuests] = useState(Math.min(4, Math.max(1, init.guests ?? 2)));
+  const maxGuests = Math.max(1, ...p.rooms.map((r) => r.sleeps));
+  const [guests, setGuests] = useState(Math.min(maxGuests, Math.max(1, init.guests ?? 2)));
   const [sel, setSel] = useState<string | null>(() => {
     const r = p.rooms.find((x) => x.code === init.room);
     return r ? `${r.code}:${Math.min(init.tier ?? 0, r.variants.length - 1)}` : null;
@@ -218,7 +220,7 @@ export function BookFlow(p: BookFlowProps) {
     () =>
       selVariant && nights
         ? quoteStay({
-            variant: selVariant,
+            variant: { ...selVariant, includedGuests: selRoom!.includedGuests },
             checkIn: ci,
             checkOut: co,
             guests,
@@ -231,7 +233,7 @@ export function BookFlow(p: BookFlowProps) {
             today,
           })
         : null,
-    [selVariant, nights, ci, co, guests, bf, rs, p.rules, p.fees, p.depositPercent, promo, today],
+    [selVariant, selRoom, nights, ci, co, guests, bf, rs, p.rules, p.fees, p.depositPercent, promo, today],
   );
   const total = q?.total ?? 0;
   const deposit = q?.deposit ?? 0;
@@ -438,7 +440,7 @@ export function BookFlow(p: BookFlowProps) {
       return;
     }
     const check = quoteStay({
-      variant: selVariant,
+      variant: { ...selVariant, includedGuests: selRoom!.includedGuests },
       checkIn: ci,
       checkOut: co,
       guests,
@@ -634,7 +636,12 @@ export function BookFlow(p: BookFlowProps) {
                         <span aria-live="polite" style={{ fontFamily: mono, fontSize: 16 }}>
                           {guests}
                         </span>
-                        <button type="button" aria-label="More guests" onClick={() => setGuests(Math.min(4, guests + 1))} style={smallBtn}>
+                        <button
+                          type="button"
+                          aria-label="More guests"
+                          onClick={() => setGuests(Math.min(maxGuests, guests + 1))}
+                          style={smallBtn}
+                        >
                           +
                         </button>
                       </div>

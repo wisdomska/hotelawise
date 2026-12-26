@@ -15,6 +15,18 @@ const base: QuoteInput = {
 };
 
 describe('stay quote', () => {
+  it('charges each guest above the included ones per night (D-65)', () => {
+    const fees = { ...base.fees, extraGuestPerNight: 5000 };
+    const v = { ...base.variant, includedGuests: 2 };
+    const q = quoteStay({ ...base, fees, variant: v, guests: 4 });
+    expect(q.lines.map((l) => [l.label, lineAmount(l)])).toEqual([
+      ['VIP × 3', 'GHS 900'],
+      ['EXTRA GUESTS × 2 × 3', 'GHS 300'],
+    ]);
+    expect(q.total).toBe(120000);
+    expect(quoteStay({ ...base, fees, variant: { ...v, includedGuests: 4 }, guests: 4 }).extraGuests).toBe(0);
+  });
+
   it('prices nights, breakfast and room service like the prototype receipt', () => {
     const q = quoteStay({ ...base, breakfast: true, roomService: true });
     expect(q.lines.map((l) => [l.label, lineAmount(l)])).toEqual([

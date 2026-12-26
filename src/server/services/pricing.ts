@@ -5,7 +5,8 @@
 import { addDays, monthDay, weekday, type IsoDate } from '@/lib/dates';
 import { percentOf, type Pesewas } from '@/lib/money';
 
-export type VariantCode = 'STD' | 'EXE' | 'EXE_PLUS' | 'VIP' | 'DBL';
+/** A rate variant's code (STD, EXE_PLUS, …); admins can add their own (D-66). */
+export type VariantCode = string;
 
 export type RateRule = {
   id: string;

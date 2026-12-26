@@ -22,6 +22,7 @@ async function main() {
           name: t.name,
           beds: t.beds,
           sleeps: t.sleeps,
+          includedGuests: t.includedGuests,
           bathroom: t.bathroom,
           bestFor: t.bestFor,
           amenities: [...t.amenities],

@@ -98,7 +98,7 @@ export function ContentScreen({ data }: { data: ContentData }) {
               ['rooms.blurb.STD', 'Standard', true],
               ['rooms.blurb.EXE', 'Executive and Executive Plus', true],
               ['rooms.blurb.VIP', 'VIP', true],
-              ['rooms.blurb.DBL', 'Double', true],
+              ['rooms.blurb.TWN', 'Twin', true],
             ]}
           />
           <CopyForm
@@ -275,11 +275,11 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
     ],
   },
   {
-    title: 'Double room',
+    title: 'Twin room',
     note: ROOM_NOTE,
     slots: [
-      ['room.DBL', 'Main photo'],
-      ['room.DBL.1', 'Bathroom'],
+      ['room.TWN', 'Main photo'],
+      ['room.TWN.1', 'Bathroom'],
     ],
   },
   {

@@ -23,7 +23,7 @@ export const ROOM_OPTS = [
   { value: 'STD', label: 'Standard' },
   { value: 'EXE', label: 'Executive & Executive Plus' },
   { value: 'VIP', label: 'VIP' },
-  { value: 'DBL', label: 'Double' },
+  { value: 'TWN', label: 'Twin' },
 ];
 export const roomsLabel = (v: string | null | undefined) => ROOM_OPTS.find((o) => o.value === (v ?? 'all'))?.label ?? v ?? 'All rooms';
 
@@ -43,6 +43,7 @@ export type RoomTypeSpec = {
   note: string | null;
   price: number;
   sleeps: number;
+  includedGuests: number;
   beds: string;
   bathroom: string;
   bestFor: string;
@@ -62,6 +63,7 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
     price: String(t.price / 100),
     beds: t.beds,
     sleeps: String(t.sleeps),
+    includedGuests: String(t.includedGuests),
     bathroom: t.bathroom,
     bestFor: t.bestFor,
     amenities: t.amenities.join('\n'),
@@ -123,7 +125,18 @@ export function RoomTypeModal({ t }: { t: RoomTypeSpec }) {
         <FieldGrid>
           <TextField label="Name" value={f.name} onChange={set('name')} placeholder="e.g. Standard" err={errors.name} />
           <TextField label="Beds" value={f.beds} onChange={set('beds')} placeholder="e.g. 1 queen bed" err={errors.beds} />
-          <SelectField label="Sleeps" value={f.sleeps} onChange={set('sleeps')} options={['1', '2', '3', '4', '5', '6']} />
+          <SelectField
+            label="Sleeps (most guests)"
+            value={f.sleeps}
+            onChange={set('sleeps')}
+            options={['1', '2', '3', '4', '5', '6', '7', '8']}
+          />
+          <SelectField
+            label="Price covers (guests)"
+            value={f.includedGuests}
+            onChange={set('includedGuests')}
+            options={['1', '2', '3', '4', '5', '6', '7', '8']}
+          />
           <TextField
             label="Bathroom"
             value={f.bathroom}

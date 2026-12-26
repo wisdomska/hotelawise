@@ -171,11 +171,13 @@ export const roomStatusEnum = pgEnum('room_status', ['available', 'occupied', 'c
 
 export const roomTypes = pgTable('room_types', {
   id: id(),
-  code: text('code').notNull().unique(), // STD | EXE | VIP | DBL
+  code: text('code').notNull().unique(), // STD | EXE | VIP | TWN
   name: text('name').notNull(),
   blurb: text('blurb').notNull().default(''),
   beds: text('beds').notNull(),
   sleeps: smallint('sleeps').notNull(),
+  /** Guests the nightly price covers; each guest above this pays the extra-guest fee per night (D-65). */
+  includedGuests: smallint('included_guests').notNull().default(2),
   bathroom: text('bathroom').notNull(),
   bestFor: text('best_for').notNull().default(''),
   amenities: text('amenities')
@@ -183,6 +185,8 @@ export const roomTypes = pgTable('room_types', {
     .notNull()
     .default(sql`'{}'::text[]`),
   position: smallint('position').notNull().default(0),
+  /** Removed by an admin but kept for past bookings (D-66). */
+  retired: boolean('retired').notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -194,12 +198,13 @@ export const rateVariants = pgTable(
     roomTypeId: uuid('room_type_id')
       .notNull()
       .references(() => roomTypes.id),
-    code: text('code').notNull().unique(), // STD | EXE | EXE_PLUS | VIP | DBL
-    displayCode: text('display_code').notNull(), // STD | EXE | EXE+ | VIP | DBL (as the prototype prints it)
+    code: text('code').notNull().unique(), // STD | EXE | EXE_PLUS | VIP | TWN
+    displayCode: text('display_code').notNull(), // STD | EXE | EXE+ | VIP | TWN (as the prototype prints it)
     name: text('name').notNull(),
     note: text('note'),
     pricePesewas: integer('price_pesewas').notNull(),
     position: smallint('position').notNull().default(0),
+    retired: boolean('retired').notNull().default(false),
     updatedAt: updatedAt(),
   },
   (t) => [check('rate_variants_price_ck', sql`${t.pricePesewas} >= 0`)],

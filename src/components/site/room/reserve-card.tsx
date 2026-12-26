@@ -19,6 +19,7 @@ export type ReserveProps = {
   rules: RateRule[];
   breakfastPerGuestNight: number;
   roomServiceFee: number;
+  extraGuestPerNight: number;
   holdMinutes: number;
   left?: number;
   contact: { phone: string; tel: string; wa: string };
@@ -93,6 +94,12 @@ export function ReserveCard(p: ReserveProps) {
     ...price.lines.map((l) => ({ label: l.name.toUpperCase(), amt: `${l.amount < 0 ? '− ' : '+ '}${formatGhs(Math.abs(l.amount))}` })),
   ];
   let total = price.total;
+  const extra = Math.max(0, guests - room.includedGuests);
+  if (extra && nights) {
+    const amount = extra * p.extraGuestPerNight * nights;
+    receipt.push({ label: `EXTRA GUEST${extra > 1 ? 'S' : ''} × ${extra} × ${nights}`, amt: formatGhs(amount) });
+    total += amount;
+  }
   if (breakfast) {
     const amount = p.breakfastPerGuestNight * guests * nights;
     receipt.push({ label: `BREAKFAST × ${guests} × ${nights}`, amt: formatGhs(amount) });

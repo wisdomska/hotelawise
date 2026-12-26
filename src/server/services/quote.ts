@@ -7,21 +7,22 @@ import { formatGhs, type Pesewas } from '@/lib/money';
 import { applyPromo, stayPrice, type PromoCode, type PromoResult, type RateRule, type VariantCode } from './pricing';
 
 export type QuoteInput = {
-  variant: { code: VariantCode; name: string; price: Pesewas };
+  /** includedGuests: guests the nightly price covers; each one above it pays fees.extraGuestPerNight (D-65). */
+  variant: { code: VariantCode; name: string; price: Pesewas; includedGuests?: number };
   checkIn: IsoDate;
   checkOut: IsoDate;
   guests: number;
   breakfast: boolean;
   roomService: boolean;
   rules: readonly RateRule[];
-  fees: { breakfastPerGuestNight: Pesewas; roomService: Pesewas };
+  fees: { breakfastPerGuestNight: Pesewas; roomService: Pesewas; extraGuestPerNight?: Pesewas };
   depositPercent: number;
   /** The promo the guest applied (already looked up by code), if any. */
   promo?: PromoCode | null;
   today: IsoDate;
 };
 
-export type QuoteLine = { label: string; amount: Pesewas; kind: 'room' | 'rule' | 'breakfast' | 'room_service' | 'promo' };
+export type QuoteLine = { label: string; amount: Pesewas; kind: 'room' | 'rule' | 'extra_guests' | 'breakfast' | 'room_service' | 'promo' };
 
 export type Quote = {
   nights: number;
@@ -29,6 +30,7 @@ export type Quote = {
   roomTotal: Pesewas;
   breakfast: Pesewas;
   roomService: Pesewas;
+  extraGuests: Pesewas;
   discount: Pesewas;
   total: Pesewas;
   deposit: Pesewas;
@@ -47,11 +49,15 @@ export function quoteStay(q: QuoteInput): Quote {
   const stay = stayPrice(q.variant.code, q.variant.price, q.checkIn, nights, q.rules);
   const breakfast = q.breakfast ? q.fees.breakfastPerGuestNight * q.guests * nights : 0;
   const roomService = q.roomService ? q.fees.roomService : 0;
+  const extraCount = Math.max(0, q.guests - (q.variant.includedGuests ?? q.guests));
+  const extraGuests = extraCount * (q.fees.extraGuestPerNight ?? 0) * nights;
   const lines: QuoteLine[] = [];
   if (nights) {
     lines.push({ label: `${q.variant.name.toUpperCase()} × ${nights}`, amount: stay.base, kind: 'room' });
     for (const l of stay.lines) lines.push({ label: l.name.toUpperCase(), amount: l.amount, kind: 'rule' });
   }
+  if (extraGuests)
+    lines.push({ label: `EXTRA GUEST${extraCount > 1 ? 'S' : ''} × ${extraCount} × ${nights}`, amount: extraGuests, kind: 'extra_guests' });
   if (breakfast) lines.push({ label: `BREAKFAST × ${q.guests} × ${nights}`, amount: breakfast, kind: 'breakfast' });
   if (roomService) lines.push({ label: 'ROOM SERVICE', amount: roomService, kind: 'room_service' });
 
@@ -71,13 +77,14 @@ export function quoteStay(q: QuoteInput): Quote {
       if (discount > 0) lines.push({ label: `PROMO ${promo.code}`, amount: -discount, kind: 'promo' });
     }
   }
-  const total = Math.max(0, stay.total + breakfast + roomService - discount);
+  const total = Math.max(0, stay.total + extraGuests + breakfast + roomService - discount);
   return {
     nights,
     roomBase: stay.base,
     roomTotal: stay.total,
     breakfast,
     roomService,
+    extraGuests,
     discount,
     total,
     deposit: depositFor(total, q.depositPercent),
