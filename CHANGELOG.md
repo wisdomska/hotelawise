@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- A slim, rounded scrollbar in the brand navy across the site and admin (D-73).
 - Admin: Add a room picks from rooms already in the system (removed ones to bring back, or one to move from another type), or creates a new room (D-72).
 - Admin: Venues & enquiries › Venues adds, edits (with photo and hire price) and removes venues; the venues are now Shops' Compound, Top Floor Conference Room and Events Hall (D-70).
 - Settings: check-in and check-out are picked from a dropdown, and check-in can be "any time" (D-71).
@@ -19,6 +20,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- Titles are in sentence case: Executive plus, Standard plus, Shops' compound, Top floor conference room, Events hall, Summer hut (D-73).
 - Pages load much less third-party code: the bot check loads when a form is first used instead of on every page (2–6 MB per page), and the home page map loads as it scrolls into view (about 2 MB) (D-60).
 - The site's data and "sold out tonight" caches refresh less often, since every change already refreshes them at once, so the database sleeps more (D-60).
 - CI's browser tests run two at a time again and builds reuse their cache (D-60).

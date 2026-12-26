@@ -31,7 +31,7 @@ describe('venues (D-70)', () => {
     expect(slug).toMatch(/^events-hall-/);
     await R.saveVenue(h.db, by, { slug, name: 'Events hall', label: 'Indoor', description: 'Big.', min: null, max: 350, hire: 160000 });
     const list = await R.venueList(h.db);
-    // Migration 0011 adds the hotel's own Events Hall too.
+    // Migration 0011 adds the hotel's own events hall too.
     expect(list.map((v) => v.slug)).toContain('events-hall');
     expect(list.find((v) => v.slug === slug)).toMatchObject({
       name: 'Events hall',

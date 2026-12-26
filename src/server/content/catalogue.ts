@@ -24,7 +24,7 @@ export const ROOM_TYPES = [
     ],
     variants: [
       { code: 'STD', displayCode: 'STD', name: 'Standard', price: 150 },
-      { code: 'STD_PLUS', displayCode: 'STD+', name: 'Standard Plus', price: 200 },
+      { code: 'STD_PLUS', displayCode: 'STD+', name: 'Standard plus', price: 200 },
     ],
     rooms: { STD: ['101', '102', '103', '104', '105', '106'] },
   },
@@ -47,7 +47,7 @@ export const ROOM_TYPES = [
     ],
     variants: [
       { code: 'EXE', displayCode: 'EXE', name: 'Executive', price: 200, note: 'The room as pictured' },
-      { code: 'EXE_PLUS', displayCode: 'EXE+', name: 'Executive Plus', price: 250, note: 'More floor space, same upgraded bathroom' },
+      { code: 'EXE_PLUS', displayCode: 'EXE+', name: 'Executive plus', price: 250, note: 'More floor space, same upgraded bathroom' },
     ],
     rooms: { EXE: ['201', '202', '205'], EXE_PLUS: ['203', '204'] },
   },
@@ -133,7 +133,7 @@ export const BUNDLES: { name: string; pctOff: number; description: string; items
 export const VENUES = [
   {
     slug: 'compound',
-    name: "Shops' Compound",
+    name: "Shops' compound",
     label: '100–200 guests',
     capacityMin: 100,
     capacityMax: 200,
@@ -145,7 +145,7 @@ export const VENUES = [
   },
   {
     slug: 'conference',
-    name: 'Top Floor Conference Room',
+    name: 'Top floor conference room',
     label: 'Top floor',
     capacityMin: 10,
     capacityMax: 60,
@@ -157,7 +157,7 @@ export const VENUES = [
   {
     // Added Dec 2026; guest numbers and price are set in the admin (D-70).
     slug: 'events-hall',
-    name: 'Events Hall',
+    name: 'Events hall',
     label: '',
     capacityMin: null,
     capacityMax: 200,

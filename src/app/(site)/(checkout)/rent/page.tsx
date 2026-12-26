@@ -10,7 +10,7 @@ import { getSiteData } from '@/server/content/site-data';
 export const metadata: Metadata = {
   title: 'Rentals & venues',
   description:
-    'Canopies, tables and chairs for weddings, funerals and parties in Accra, and the venue to hold it in: the Shops’ Compound, the Events Hall or the Top Floor Conference Room. Reserve online, collect from New Asofan.',
+    'Canopies, tables and chairs for weddings, funerals and parties in Accra, and the venue to hold it in: the Shops’ compound, the events hall or the top floor conference room. Reserve online, collect from New Asofan.',
   alternates: { canonical: '/rent' },
 };
 

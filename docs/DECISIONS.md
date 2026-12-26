@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-73 Sentence-case titles and a styled scrollbar
+
+Titles use sentence case: only the first letter is a capital, plus names that are always capitalised (Executive, VIP, Accra, Telecel Cash). Standard Plus and Executive Plus become Standard plus and Executive plus; the venues become Shops' compound, Top floor conference room and Events hall; Summer Hut becomes Summer hut. Migration 0012 renames them in the database, but only where the old name is still stored exactly, so a name an admin has since changed is left alone. New names an admin types are kept as typed. The page scrollbar is slim and rounded in the brand navy (light on the admin's dark mode); carousels and the room comparison table keep theirs hidden.
+
 ## D-72 Add a room picks from existing rooms first
 
 Rooms & rates › Add room has a Room dropdown listing the rooms already in the system: removed rooms (bring it back) and rooms of other types (move it here, which changes its type, as long as it has no guest or upcoming stays). "+ Create a new room", last in the list, shows a field for the new number. With no existing rooms to offer, the form goes straight to a new room.

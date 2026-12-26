@@ -19,7 +19,7 @@ test.describe('rooms', () => {
     await page.goto('/rooms/exe?ci=2027-02-10&co=2027-02-13&g=2');
     if (isMobile) await page.getByRole('button', { name: 'Reserve', exact: true }).click();
     const card = page.getByRole('complementary', { name: 'Reserve this room' });
-    await card.getByRole('radio', { name: /Executive Plus/ }).click();
+    await card.getByRole('radio', { name: /Executive plus/i }).click();
     await card.getByLabel(/Breakfast/).check();
     await expect(card).toContainText('EXECUTIVE PLUS × 3 nights');
     await expect(card).toContainText('BREAKFAST × 2 × 3');

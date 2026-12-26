@@ -642,3 +642,42 @@ html[data-banner-off] .aw-banner {
     order: 1;
   }
 }
+
+/* The page scrollbar: slim, rounded, in the brand navy (D-73). Carousels and the
+   comparison table keep theirs hidden (their own rules win). Chrome, Edge and
+   Safari use the ::-webkit rules; Firefox, which has no pseudo-elements for it,
+   gets the colour through scrollbar-color. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgb(0 0 99 / 0.38);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(0 0 99 / 0.62);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+html:has(.admin[data-theme='dark']) ::-webkit-scrollbar-thumb {
+  background-color: rgb(245 242 234 / 0.3);
+}
+html:has(.admin[data-theme='dark']) ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(245 242 234 / 0.5);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(0 0 99 / 0.45) transparent;
+  }
+  html:has(.admin[data-theme='dark']) {
+    scrollbar-color: rgb(245 242 234 / 0.35) transparent;
+  }
+}

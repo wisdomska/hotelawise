@@ -4,10 +4,12 @@ import { sql } from 'drizzle-orm';
 import { withTransactionDb } from '@/server/platform/db';
 
 const STATEMENTS: string[] = [
-  'ALTER TABLE "venues" ADD COLUMN IF NOT EXISTS "retired" boolean DEFAULT false NOT NULL;',
-  'UPDATE "venues" SET "name" = \'Shops\'\' Compound\' WHERE "slug" = \'compound\' AND "name" = \'Event compound\';',
-  'UPDATE "venues" SET "name" = \'Top Floor Conference Room\', "label" = \'Top floor\' WHERE "slug" = \'conference\' AND "name" = \'Conference room\';',
-  'INSERT INTO "venues" ("slug", "name", "label", "description", "capacity_max", "hire_pesewas", "position") VALUES (\'events-hall\', \'Events Hall\', \'\', \'\', 200, 0, 2) ON CONFLICT ("slug") DO NOTHING;',
+  "UPDATE \"venues\" SET \"name\" = 'Shops'' compound' WHERE \"name\" = 'Shops'' Compound';",
+  'UPDATE "venues" SET "name" = \'Top floor conference room\' WHERE "name" = \'Top Floor Conference Room\';',
+  'UPDATE "venues" SET "name" = \'Events hall\' WHERE "name" = \'Events Hall\';',
+  'UPDATE "rate_variants" SET "name" = \'Standard plus\' WHERE "name" = \'Standard Plus\';',
+  'UPDATE "rate_variants" SET "name" = \'Executive plus\' WHERE "name" = \'Executive Plus\';',
+  'UPDATE "coming_soon" SET "title" = \'Summer hut\' WHERE "title" = \'Summer Hut\';',
 ];
 
 export async function POST(req: Request) {

@@ -583,7 +583,7 @@ export function AddRoomTypeModal({ types }: { types: { code: string; name: strin
           label="Name"
           value={f.name}
           onChange={set('name')}
-          placeholder={tier ? 'e.g. Standard Plus' : 'e.g. Family'}
+          placeholder={tier ? 'e.g. Standard plus' : 'e.g. Family'}
           err={errors.name}
         />
         <TextField
