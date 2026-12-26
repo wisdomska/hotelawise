@@ -6,7 +6,8 @@ import { ENQUIRY_STAGE, RENTAL_STATUS } from '@/lib/admin/labels';
 import { addDays, formatDayMonth, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import type { BookingRow } from '@/server/admin/bookings';
-import type { Series } from '@/server/admin/dashboard';
+import { RANGES, type Period, type RangeKey, type Series } from '@/server/admin/dashboard';
+import Link from 'next/link';
 import type { EnquiryRow, OrderRow } from '@/server/admin/rentals';
 import { BookingTable } from '../bookings/table';
 import { QuickBooking } from '../bookings/modals';
@@ -28,6 +29,8 @@ type Props = {
   rentals: OrderRow[];
   owed: { count: number; owed: number };
   events: EnquiryRow[];
+  range: RangeKey;
+  period: Period;
 };
 
 const sum = (x: number[]) => x.reduce((p, q) => p + q, 0);
@@ -41,10 +44,6 @@ export function DashboardView(p: Props) {
   const orderActions = useOrderActions();
   const s = p.series;
   const rev = s.days.map((_, i) => (s.rooms[i] ?? 0) + (s.rentals[i] ?? 0));
-  const today = rev[29] ?? 0;
-  const d1 = pct(today, rev[28] ?? 0);
-  const week = sum(rev.slice(23));
-  const chg = pct(week, sum(rev.slice(16, 23)));
   const avgOcc = Math.round(sum(s.occupancy) / Math.max(1, s.occupancy.length));
   const inHouse = p.tonight.reduce((t, r) => t + r[1], 0);
   const rooms = p.tonight.reduce((t, r) => t + r[2], 0) || 16;
@@ -55,39 +54,59 @@ export function DashboardView(p: Props) {
   const pickups = p.rentals.filter((r) => r.starts === p.today);
   const returns = p.rentals.filter((r) => addDays(r.ends, 1) === p.today && !pickups.includes(r));
 
+  // The cards follow the date filter (D-97); money is net of refunds (D-94).
+  const P = p.period;
+  const when = RANGES[p.range];
+  const isToday = p.range === 'today';
+  const vs = pct(P.revenue, P.prevRevenue);
+  const vsG = pct(P.gross, P.prevGross);
+  const before = isToday ? 'yesterday' : p.range === 'yesterday' ? 'the day before' : 'the period before';
   const kpis: Kpi[] = [
     ...(p.money
       ? [
           {
-            label: 'Revenue today',
-            value: formatGhs(today),
-            sub: `${d1 >= 0 ? '+' : ''}${d1}% on yesterday`,
-            subColor: d1 >= 0 ? 'var(--green)' : 'var(--red)',
-            trend: d1 >= 0 ? ('trendup' as const) : ('trenddown' as const),
+            label: `Gross revenue · ${when}`,
+            value: formatGhs(P.gross),
+            sub: `${vsG >= 0 ? '+' : ''}${vsG}% on ${before} · money received`,
+            subColor: vsG >= 0 ? 'var(--green)' : 'var(--red)',
+            trend: vsG >= 0 ? ('trendup' as const) : ('trenddown' as const),
             spark: <Spark values={rev.slice(16)} />,
           },
           {
-            label: 'Last 7 days',
-            value: formatGhs(week),
-            sub: `${chg >= 0 ? '+' : ''}${chg}% on the week before`,
-            subColor: chg >= 0 ? 'var(--green)' : 'var(--red)',
-            trend: chg >= 0 ? ('trendup' as const) : ('trenddown' as const),
-            spark: <Spark values={rev.slice(9, 16).concat(rev.slice(23))} />,
+            label: `Refunds made · ${when}`,
+            value: formatGhs(P.refunds.amount),
+            sub: P.refunds.n ? `${P.refunds.n} refund${P.refunds.n > 1 ? 's' : ''} sent back` : 'No refunds',
+            subColor: P.refunds.n ? 'var(--red)' : 'var(--green)',
+          },
+          {
+            label: `Net revenue · ${when}`,
+            value: formatGhs(P.revenue),
+            sub: `${vs >= 0 ? '+' : ''}${vs}% on ${before} · gross less refunds`,
+            subColor: vs >= 0 ? 'var(--green)' : 'var(--red)',
+            trend: vs >= 0 ? ('trendup' as const) : ('trenddown' as const),
           },
         ]
       : []),
-    { label: 'Occupancy tonight', value: `${occ}%`, sub: `${inHouse} of ${rooms} rooms · avg ${avgOcc}%`, meter: occ },
+    isToday
+      ? { label: 'Occupancy tonight', value: `${occ}%`, sub: `${inHouse} of ${rooms} rooms · 30-day avg ${avgOcc}%`, meter: occ }
+      : { label: `Occupancy · ${when}`, value: `${P.occupancy}%`, sub: 'average of rooms filled per night', meter: P.occupancy },
     {
-      label: 'Arriving · leaving',
-      value: `${arrivals.length} · ${departures.length}`,
-      sub: unpaidArr ? `${unpaidArr} arrival${unpaidArr > 1 ? 's' : ''} still to pay` : 'Today',
-      subColor: unpaidArr ? 'var(--amber-ink)' : undefined,
+      label: `Arriving · leaving · ${when}`,
+      value: isToday ? `${arrivals.length} · ${departures.length}` : `${P.arrivals} · ${P.departures}`,
+      sub: isToday && unpaidArr ? `${unpaidArr} arrival${unpaidArr > 1 ? 's' : ''} still to pay` : 'check-ins · check-outs',
+      subColor: isToday && unpaidArr ? 'var(--amber-ink)' : undefined,
     },
-    { label: 'Rentals out today', value: `${pickups.length} · ${returns.length}`, sub: 'pickups · returns' },
     {
-      label: 'Awaiting payment',
-      value: String(p.owed.count),
-      sub: p.money ? `${formatGhs(p.owed.owed)} outstanding` : 'bookings and orders',
+      label: `Rentals · ${when}`,
+      value: isToday ? `${pickups.length} · ${returns.length}` : `${P.pickups} · ${P.returns}`,
+      sub: 'pickups · returns',
+    },
+    {
+      label: 'Outstanding payments',
+      value: p.money ? formatGhs(p.owed.owed) : String(p.owed.count),
+      sub: p.owed.count
+        ? `${p.owed.count} booking${p.owed.count === 1 ? '' : 's'} or order${p.owed.count === 1 ? '' : 's'} still to pay`
+        : 'Nothing owed',
       subColor: p.owed.count ? 'var(--amber-ink)' : 'var(--green)',
     },
   ];
@@ -105,6 +124,34 @@ export function DashboardView(p: Props) {
         sub={`${day(p.today, { weekday: 'long', day: 'numeric', month: 'long' })} · here's how the hotel is doing.`}
         actions={actions}
       />
+      <nav aria-label="Date range" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {(Object.keys(RANGES) as RangeKey[]).map((k) => {
+          const on = k === p.range;
+          return (
+            <Link
+              key={k}
+              href={k === 'today' ? '/admin' : `/admin?range=${k}`}
+              scroll={false}
+              aria-current={on ? 'page' : undefined}
+              style={{
+                height: 32,
+                padding: '0 12px',
+                borderRadius: 999,
+                border: `1px solid ${on ? 'var(--pri-bg)' : 'var(--line2)'}`,
+                background: on ? 'var(--pri-bg)' : 'transparent',
+                color: on ? 'var(--pri-fg)' : 'var(--ink)',
+                fontSize: 12,
+                display: 'inline-flex',
+                alignItems: 'center',
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {RANGES[k]}
+            </Link>
+          );
+        })}
+      </nav>
       <KpiGrid kpis={kpis} />
       <ChartGrid>
         {p.money && (

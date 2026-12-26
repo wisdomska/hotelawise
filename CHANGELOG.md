@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Dashboard: date filter (Today to Last month), Gross revenue, Refunds made and Net revenue cards, and Outstanding payments counting every unpaid balance; Add to bill has separate “Add to bill” and “Add and record payment” buttons (D-97).
 - Add to bill: items the guest hasn’t paid for go on the bill as owed instead of being recorded as paid; items list A to Z (D-96).
 - New desk bookings start as “Not paid yet” and are never saved as paid unless a payment method is chosen; Record a payment picks an Extras category, then an item in it (D-95).
 - Refunds now come off revenue on the dashboard, in Reports and in the day’s cash-up (D-94).

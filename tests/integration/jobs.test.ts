@@ -375,3 +375,30 @@ describe('unpaid items go on the bill, not in the till (D-96)', () => {
     await expect(checkOutBooking(h.db, desk, ref, at)).rejects.toThrow('still due');
   });
 });
+
+describe('dashboard date filter (D-97)', () => {
+  it('works out ranges and sums refunds for the period', async () => {
+    const { rangeDays, periodSummary } = await import('@/server/admin/dashboard');
+    expect(rangeDays('lastmonth', '2027-03-15')).toMatchObject({ from: '2027-02-01', to: '2027-02-28', days: 28 });
+    expect(rangeDays('7d', '2027-03-15')).toMatchObject({ from: '2027-03-09', prevTo: '2027-03-08' });
+    for (const k of ['today', 'yesterday', '7d', '30d', 'month', 'lastmonth'] as const) {
+      const p = await periodSummary(h.db, k, '2027-03-15');
+      expect(p.revenue).toBe(p.rooms + p.rentals);
+      expect(p.refunds.amount).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('outstanding payments (D-97)', () => {
+  it('counts confirmed stays that still owe, not only pending ones', async () => {
+    const { awaitingPayment } = await import('@/server/admin/dashboard');
+    const before = await awaitingPayment(h.db);
+    const at = new Date('2027-11-02T10:00:00Z');
+    const { ref } = await book('102', '2027-11-02');
+    const b = await bookingDetail(h.db, ref);
+    await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'cash', txn: '' }, at);
+    await recordBookingPayment(h.db, desk, { ref, amount: 1500, method: 'cash', txn: '', note: 'Water', extras: true, paidNow: false }, at);
+    const after = await awaitingPayment(h.db);
+    expect(after.owed - before.owed).toBe(1500);
+  });
+});
