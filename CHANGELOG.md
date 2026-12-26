@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Policy documents: upload PDFs or Word files in Content › Policies; guests open them from the new Policies page, linked in the footer (D-77).
 - Admin: Standard Plus, Executive Plus and new tiers have their own beds, guests, bathroom and amenities, edited and added in the same two-step form as every room type (D-76).
 - A slim, rounded scrollbar in the brand navy across the site and admin (D-73).
 - The check-in and check-out time pickers use the site's own styled dropdown, like every other dropdown (D-73).

@@ -28,6 +28,7 @@ import { c, col, DataTable } from '../table';
 import { mono, panel, type Action } from '../ui';
 import { pickFiles, thumb, uploadPhoto } from '../upload';
 import { useAction } from '../use-action';
+import { PolicyModal, PolicyTable } from './policies';
 
 const CATS = ['Rooms', 'Bathrooms', 'Spaces', 'Events'] as const;
 const GAL_PAGE = 12;
@@ -43,6 +44,7 @@ export function ContentScreen({ data }: { data: ContentData }) {
     'Rooms',
     'FAQ',
     'Testimonials',
+    'Policies',
     'Banner',
     'Pages',
   ];
@@ -64,7 +66,17 @@ export function ContentScreen({ data }: { data: ContentData }) {
         ? [{ label: 'Add question', icon: 'plus', kind: 'primary', on: () => openModal(<FaqModal f={null} />) }]
         : t === 'Testimonials'
           ? [{ label: 'Add testimonial', icon: 'plus', kind: 'primary', on: () => openModal(<TestimonialModal x={null} />) }]
-          : [];
+          : t === 'Policies'
+            ? [
+                {
+                  label: 'Upload document',
+                  icon: 'upload',
+                  kind: 'primary',
+                  hint: 'PDF or Word, up to 10 MB',
+                  on: () => openModal(<PolicyModal p={null} />),
+                },
+              ]
+            : [];
   return (
     <>
       <PageHeader title="Content" sub="What guests see on the website." actions={actions} />
@@ -109,6 +121,7 @@ export function ContentScreen({ data }: { data: ContentData }) {
       )}
       {t === 'FAQ' && <FaqTable rows={data.faqs} />}
       {t === 'Testimonials' && <TestimonialTable rows={data.testimonials} />}
+      {t === 'Policies' && <PolicyTable rows={data.policies} />}
       {t === 'Banner' && (
         <SettingsForm
           title="Announcement banner"
@@ -862,6 +875,7 @@ const PAGES: [string, string][] = [
   ['Rooms', '/rooms'],
   ['Gallery', '/gallery'],
   ['Contact & FAQ', '/contact'],
+  ['Policies', '/policies'],
   ['Book a room', '/book'],
   ['Rentals & venues', '/rent'],
   ['Manage booking', '/manage'],

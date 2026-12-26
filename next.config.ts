@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['date-fns'],
     authInterrupts: true, // forbidden() → 403 page for screens a role can't use
+    // Policy documents are uploaded through a server action, up to 10 MB each (D-77).
+    serverActions: { bodySizeLimit: '12mb' },
   },
   async headers() {
     // The Content-Security-Policy is set per request in src/proxy.ts; these are the same for every response.

@@ -66,6 +66,7 @@ export type SiteVenue = {
   max: number | null;
   image: SiteImage | null;
 };
+export type SitePolicy = { slug: string; title: string; description: string; fileName: string; size: number; updatedAt: string };
 export type SiteGalleryItem = { image: SiteImage; category: 'Rooms' | 'Bathrooms' | 'Spaces' | 'Events' };
 
 export type SiteData = {
@@ -77,6 +78,8 @@ export type SiteData = {
   bundles: SiteBundle[];
   venues: SiteVenue[];
   faqs: { q: string; a: string }[];
+  /** Published policy documents (D-77), without the files. */
+  policies: SitePolicy[];
   testimonial: { quote: string; from: string } | null;
   gallery: SiteGalleryItem[];
   comingSoon: { key: string; title: string; description: string; nowOpen: boolean }[];
@@ -148,6 +151,7 @@ export function defaultSiteData(): SiteData {
       image: v.image ? img(v.image) : null,
     })),
     faqs: FAQS.map(([q, a]) => ({ q, a })),
+    policies: [],
     testimonial: { quote: 'Nothing short of extraordinary. Spotless room, incredibly comfortable bed.', from: 'John & Mary P. · Achimota' },
     gallery: GALLERY.filter((g) => g.published !== false).map((g) => ({
       image: { ...img(g.key), alt: g.alt ?? IMAGES[g.key].alt },
@@ -183,6 +187,7 @@ async function loadFromDatabase(): Promise<SiteData> {
     galleryRows,
     comingRows,
     ruleRows,
+    policyRows,
   ] = await Promise.all([
     d.select().from(s.settings),
     d.select().from(s.contentBlocks),
@@ -206,6 +211,18 @@ async function loadFromDatabase(): Promise<SiteData> {
     d.select().from(s.galleryItems).where(eq(s.galleryItems.published, true)).orderBy(asc(s.galleryItems.position)),
     d.select().from(s.comingSoon),
     d.select().from(s.rateRules).where(eq(s.rateRules.active, true)),
+    d
+      .select({
+        slug: s.policyDocuments.slug,
+        title: s.policyDocuments.title,
+        description: s.policyDocuments.description,
+        fileName: s.policyDocuments.fileName,
+        size: s.policyDocuments.size,
+        updatedAt: s.policyDocuments.updatedAt,
+      })
+      .from(s.policyDocuments)
+      .where(eq(s.policyDocuments.published, true))
+      .orderBy(asc(s.policyDocuments.position), asc(s.policyDocuments.createdAt)),
   ]);
 
   const content = { ...fallback.content };
@@ -281,6 +298,7 @@ async function loadFromDatabase(): Promise<SiteData> {
       image: v.imageId ? { id: v.imageId, alt: v.name, concept: false } : null,
     })),
     faqs: faqRows.map((f) => ({ q: f.question, a: f.answer })),
+    policies: policyRows.map((p) => ({ ...p, updatedAt: new Date(p.updatedAt).toISOString() })),
     testimonial: testimonialRows[0] ? { quote: testimonialRows[0].quote, from: testimonialRows[0].attribution } : null,
     gallery: galleryRows.map((g) => ({ image: { id: g.imageId, alt: g.alt, concept: false }, category: g.category })),
     comingSoon: comingRows.map((c) => ({ key: c.key, title: c.title, description: c.description, nowOpen: c.nowOpen })),

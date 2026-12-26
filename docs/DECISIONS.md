@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-77 Policy documents
+
+Staff upload policy documents (PDF or Word, up to 10 MB) in Content › Policies: title, an optional short description, show/hide, reorder, replace the file, delete. Guests find them at /policies, linked in the footer, the sitemap and the admin's page list. PDFs open in the browser; Word files download. Each file is stored base64-encoded in a new `policy_documents` table (migration 0015), so it needs no extra storage service and stays on the free plans; the type is checked by extension and by the file's first bytes. Uploads go through a server action, whose body limit is raised to 12 MB.
+
 ## D-76 Tiers have their own details, in the same form as every room type
 
 Standard Plus, Executive Plus and any new tier are edited and added with the same two-step form as every other room type: Details (name, short code, beds, sleeps, guests the price covers, bathroom, best for; a tier also has a short line under its name), then Amenities & price. A tier's details are stored on its rate variant (new nullable columns on `rate_variants`); a base variant's stay on its room type. Migration 0014 copies each existing tier's details from its type, so nothing changes until they are edited. Picking "A tier of …" in Add a room type fills the details from that type, to change. Guest limits and the extra-guest fee at checkout, on the room page and at the front desk follow the tier booked. The room page lists amenities a tier has beyond its type's under "{Tier} also has". Photos still come from the type.

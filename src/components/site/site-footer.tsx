@@ -101,6 +101,9 @@ export function SiteFooter({ contact, photo, turnstileSiteKey }: { contact: Cont
                 <Link href="/rent#venues" data-mi-ul="" style={pageLink}>
                   Venues
                 </Link>
+                <Link href="/policies" data-mi-ul="" style={pageLink}>
+                  Policies
+                </Link>
               </div>
             </div>
           </div>

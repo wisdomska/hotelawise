@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/rent', 0.7],
     ['/gallery', 0.6],
     ['/contact', 0.6],
+    ['/policies', 0.4],
   ];
   return pages.map(([path, priority]) => ({ url: `${host}${path}`, changeFrequency: 'weekly', priority }));
 }

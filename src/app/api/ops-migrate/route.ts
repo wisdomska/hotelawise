@@ -4,13 +4,7 @@ import { sql } from 'drizzle-orm';
 import { withTransactionDb } from '@/server/platform/db';
 
 const STATEMENTS: string[] = [
-  'ALTER TABLE "rate_variants" ADD COLUMN IF NOT EXISTS "beds" text;',
-  'ALTER TABLE "rate_variants" ADD COLUMN IF NOT EXISTS "sleeps" smallint;',
-  'ALTER TABLE "rate_variants" ADD COLUMN IF NOT EXISTS "included_guests" smallint;',
-  'ALTER TABLE "rate_variants" ADD COLUMN IF NOT EXISTS "bathroom" text;',
-  'ALTER TABLE "rate_variants" ADD COLUMN IF NOT EXISTS "best_for" text;',
-  'ALTER TABLE "rate_variants" ADD COLUMN IF NOT EXISTS "amenities" text[];',
-  'UPDATE "rate_variants" v SET "beds" = t."beds", "sleeps" = t."sleeps", "included_guests" = t."included_guests", "bathroom" = t."bathroom", "best_for" = t."best_for", "amenities" = t."amenities" FROM "room_types" t WHERE v."room_type_id" = t."id" AND v."code" <> t."code" AND v."beds" IS NULL;',
+  'CREATE TABLE IF NOT EXISTS "policy_documents" ("id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL, "slug" text NOT NULL, "title" text NOT NULL, "description" text DEFAULT \'\' NOT NULL, "file_name" text NOT NULL, "content_type" text NOT NULL, "size" integer NOT NULL, "data_b64" text NOT NULL, "position" integer DEFAULT 0 NOT NULL, "published" boolean DEFAULT true NOT NULL, "created_at" timestamp with time zone DEFAULT now() NOT NULL, "updated_at" timestamp with time zone DEFAULT now() NOT NULL, CONSTRAINT "policy_documents_slug_unique" UNIQUE("slug"));',
 ];
 
 export async function POST(req: Request) {

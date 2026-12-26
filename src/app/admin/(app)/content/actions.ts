@@ -1,7 +1,7 @@
 'use server';
 // Content › photos, gallery, copy, venues, FAQ, testimonials and the banner.
 import { z } from 'zod';
-import { done } from '@/lib/admin/result';
+import { done, fail } from '@/lib/admin/result';
 import { act, read } from '@/server/admin/act';
 import { signUpload } from '@/server/admin/cloudinary';
 import {
@@ -18,6 +18,7 @@ import {
   setTestimonialLive,
   updateGalleryItem,
 } from '@/server/admin/content';
+import { deletePolicy, movePolicy, POLICY_MAX_BYTES, savePolicy } from '@/server/admin/policies';
 import { BANNER_KEYS, saveSettings } from '@/server/admin/settings';
 
 const uuid = z.string().uuid();
@@ -160,6 +161,53 @@ export async function deleteTestimonialAction(id: string) {
     async (tx, who) => {
       await deleteTestimonial(tx, who, uuid.parse(id));
       return done('Testimonial deleted.');
+    },
+    SITE,
+  );
+}
+
+/* ── policy documents (D-77) ── */
+
+/** Takes FormData so the file comes as a File: id, title, description, published ('1'/'0') and file. */
+export async function savePolicyAction(form: FormData) {
+  const str = (k: string) => (typeof form.get(k) === 'string' ? (form.get(k) as string) : '');
+  const id = str('id') ? uuid.parse(str('id')) : null;
+  const title = str('title').trim().slice(0, 100);
+  const description = str('description').trim().slice(0, 300);
+  const f = form.get('file');
+  const errs: Record<string, string> = {};
+  if (title.length < 2) errs.title = 'Give the document a title.';
+  if (!id && !(f instanceof File && f.size)) errs.file = 'Choose a PDF or Word file.';
+  if (f instanceof File && f.size > POLICY_MAX_BYTES) errs.file = 'Up to 10 MB.';
+  if (Object.keys(errs).length) return fail('Check the highlighted fields.', errs);
+  const file = f instanceof File && f.size ? { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) } : null;
+  return act(
+    'content.edit',
+    async (tx, who) => {
+      await savePolicy(tx, who, { id, title, description, published: str('published') !== '0', file });
+      return done(id ? 'Document saved.' : 'Document added.', 'Guests can open it from Policies on the website.');
+    },
+    SITE,
+  );
+}
+
+export async function deletePolicyAction(id: string) {
+  return act(
+    'content.delete',
+    async (tx, who) => {
+      await deletePolicy(tx, who, uuid.parse(id));
+      return done('Document deleted.', 'It’s off the website.');
+    },
+    SITE,
+  );
+}
+
+export async function movePolicyAction(id: string, dir: number) {
+  return act(
+    'content.edit',
+    async (tx) => {
+      await movePolicy(tx, uuid.parse(id), dir < 0 ? -1 : 1);
+      return done('Order saved.');
     },
     SITE,
   );

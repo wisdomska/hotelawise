@@ -746,6 +746,26 @@ export const faqs = pgTable('faqs', {
   published: boolean('published').notNull().default(true),
 });
 
+/**
+ * Policy documents (D-77): PDFs or Word files staff upload in Content › Policies, listed on
+ * /policies and served from /policies/<slug>. The file is kept base64-encoded in the row,
+ * so it works the same over Neon's HTTP driver and node-postgres; files are capped at 10 MB.
+ */
+export const policyDocuments = pgTable('policy_documents', {
+  id: id(),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  description: text('description').notNull().default(''),
+  fileName: text('file_name').notNull(),
+  contentType: text('content_type').notNull(),
+  size: integer('size').notNull(),
+  data: text('data_b64').notNull(),
+  position: integer('position').notNull().default(0),
+  published: boolean('published').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const testimonials = pgTable('testimonials', {
   id: id(),
   quote: text('quote').notNull(),

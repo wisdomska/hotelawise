@@ -11,6 +11,7 @@ import type { AnyDb } from '@/server/services/holds';
 import { AdminError } from './act';
 import type { Who } from './bookings';
 import { isUploadedId } from './cloudinary';
+import { policyList } from './policies';
 
 /** Copy keys staff may edit: the seeded ones, plus the overview tile names. */
 export const CONTENT_KEYS = new Set(Object.keys(SEED_CONTENT));
@@ -24,7 +25,7 @@ export type VenueRow = { slug: string; name: string; label: string; description:
 export const CATEGORIES = ['Rooms', 'Bathrooms', 'Spaces', 'Events'] as const;
 
 export async function contentData(d: AnyDb) {
-  const [blocks, slots, gallery, faqRows, testi, venueRows, banner] = await Promise.all([
+  const [blocks, slots, gallery, faqRows, testi, venueRows, banner, policies] = await Promise.all([
     d.select().from(s.contentBlocks),
     d.select().from(s.imageSlots),
     d.select().from(s.galleryItems).orderBy(asc(s.galleryItems.position), desc(s.galleryItems.createdAt)),
@@ -35,6 +36,7 @@ export async function contentData(d: AnyDb) {
       .select()
       .from(s.settings)
       .where(inArray(s.settings.key, ['banner.enabled', 'banner.text'])),
+    policyList(d),
   ]);
   const copy: Record<string, string> = {};
   for (const k of CONTENT_KEYS) copy[k] = '';
@@ -70,6 +72,7 @@ export async function contentData(d: AnyDb) {
       min: v.capacityMin,
       max: v.capacityMax,
     })) as VenueRow[],
+    policies,
     banner: {
       'banner.enabled': (b['banner.enabled'] ?? SEED_SETTINGS['banner.enabled']) as boolean,
       'banner.text': String(b['banner.text'] ?? SEED_SETTINGS['banner.text']),
