@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Admin: add and remove room types and tiers, manage each type's rooms, sort tables by column, and click step numbers to move through forms (D-66).
 - Address is No. 5 Wisepak Lane, the official email is awiseltd@yahoo.com, the wordmark uses Arial Rounded MT Bold, and room type short codes are editable (D-67).
 - Rooms: Double is now Twin (TWN); a Standard Plus tier (GHS 200) is ready for rooms; guests above what a room's price covers pay GHS 50 each per night (D-64, D-65).
 - Booking: after picking a room type, guests pick their room number from the free ones; it shows on the confirmation, messages and Manage booking (D-63).

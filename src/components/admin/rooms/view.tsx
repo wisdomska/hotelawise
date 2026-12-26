@@ -4,6 +4,7 @@
 import {
   deletePromoAction,
   deleteRuleAction,
+  removeRoomTypeAction,
   savePoliciesAction,
   togglePromoAction,
   toggleRuleAction,
@@ -20,7 +21,18 @@ import { KpiGrid, PageHeader, Tabs, useTab, type TabDef } from '../page-parts';
 import { SettingsForm } from '../settings-form';
 import { c, col, DataTable, type Row } from '../table';
 import { chip, mono, statusTone, type Action } from '../ui';
-import { AddRoomModal, BlackoutModal, PromoModal, roomsLabel, RoomTypeModal, RuleModal, type PromoSpec, type RuleSpec } from './modals';
+import {
+  AddRoomModal,
+  AddRoomTypeModal,
+  BlackoutModal,
+  PromoModal,
+  roomsLabel,
+  RoomTypeModal,
+  RuleModal,
+  TypeRoomsModal,
+  type PromoSpec,
+  type RuleSpec,
+} from './modals';
 
 type Props = {
   canEdit: boolean;
@@ -178,6 +190,26 @@ export function RoomsView(p: Props) {
           title="Room types"
           count={`${p.types.length} types`}
           minW={780}
+          headerExtra={
+            sup ? (
+              <button
+                type="button"
+                onClick={() => openModal(<AddRoomTypeModal types={p.types} />)}
+                style={{
+                  marginLeft: 'auto',
+                  height: 32,
+                  padding: '0 12px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: 'var(--pri-bg)',
+                  color: 'var(--pri-fg)',
+                  fontSize: 12.5,
+                }}
+              >
+                + Add room type
+              </button>
+            ) : undefined
+          }
           cols={[col('CODE'), col('NAME'), col('ROOM NOS.'), col('SLEEPS', 'right'), col('BEDS'), col('PER NIGHT', 'right')]}
           rows={p.types.map<Row>((t) => {
             const open = () => openModal(<RoomTypeModal t={typeSpec(t)} />);
@@ -192,7 +224,31 @@ export function RoomsView(p: Props) {
                 c(t.beds),
                 c(formatGhs(t.price), 'money'),
               ],
-              actions: sup ? [{ label: 'Edit room details and price', icon: 'edit', iconOnly: true, on: open }] : [],
+              actions: sup
+                ? [
+                    { label: 'Edit room details and price', icon: 'edit', iconOnly: true, on: open },
+                    {
+                      label: `${t.name} rooms: add, move or remove`,
+                      icon: 'bed',
+                      iconOnly: true,
+                      on: () => openModal(<TypeRoomsModal code={t.code} name={t.name} numbers={t.numbers} />),
+                    },
+                    {
+                      label: `Remove ${t.name}`,
+                      icon: 'trash',
+                      kind: 'danger',
+                      iconOnly: true,
+                      on: confirm(
+                        `Remove ${t.name}?`,
+                        t.numbers.length
+                          ? `Move or remove its ${t.numbers.length} room${t.numbers.length > 1 ? 's' : ''} first.`
+                          : 'It comes off the website. Past bookings keep it on their records.',
+                        'Remove',
+                        () => removeRoomTypeAction(t.code),
+                      ),
+                    },
+                  ]
+                : [],
             };
           })}
         />
@@ -213,7 +269,7 @@ export function RoomsView(p: Props) {
               cells: [
                 c(r.name),
                 c(ruleWhen(r)),
-                c(roomsLabel(r.appliesTo?.[0])),
+                c(roomsLabel(r.appliesTo?.[0], p.types)),
                 c(ruleChange(r), 'num'),
                 c(r.active ? 'Active' : 'Paused', 'chip'),
               ],
@@ -263,7 +319,7 @@ export function RoomsView(p: Props) {
                 c(x.code, 'mono'),
                 c(promoWhat(x), undefined, x.minNights ? `${x.minNights}+ nights` : undefined),
                 c(x.endsOn ? `${expired ? 'Ended' : 'Until'} ${formatDayMonth(x.endsOn)}` : 'No end date', 'mono'),
-                c(roomsLabel(x.appliesTo)),
+                c(roomsLabel(x.appliesTo, p.types)),
                 c(x.usedCount, 'num'),
                 c(st, 'chip'),
               ],

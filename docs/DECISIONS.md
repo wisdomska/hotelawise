@@ -443,3 +443,7 @@ Each room type has "Price covers (guests)", editable in Rooms & rates, next to "
 ## D-67 Contact details, title font and short codes
 
 The hotel is at No. 5 Wisepak Lane (it said No. 1), and awiseltd@yahoo.com is its official email, including as the reply-to on outgoing email. Migration 0010 updates the stored settings and content. Titles stay in Cormorant Garamond. Only the "Hotel A-Wise" and "A-Wise Admin" wordmarks use Arial Rounded MT Bold (`--font-wordmark`). It is a licensed font that can't be hosted for free, so visitors whose devices don't have it (Macs and Office installs do) get Nunito Bold, the closest free rounded face, served by the site. Admins can edit each room type's short code (TWN, STD+, …) in Rooms & rates.
+
+## D-66 Admins add and remove room types and manage each type's rooms
+
+Rooms & rates › Room types has "Add room type": a new type with its own beds, guest limits and amenities, or a tier of an existing type (like Standard Plus under Standard) with its own name, short code and price. Tiers are listed right under their base type. Each row has a rooms button (add a number, move a room to another type, remove it) and a remove button. A type can only be removed once its rooms are moved or removed and its tiers are gone. One that past bookings point at is retired (hidden everywhere, history intact), otherwise it is deleted. Room type codes are no longer a fixed list in the code. Admin tables sort by clicking a column header, and the step numbers at the top of multi-step forms go back to earlier steps or on to the next.

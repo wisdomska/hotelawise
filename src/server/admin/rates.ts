@@ -3,7 +3,7 @@
 // on the website straight away (callers revalidate the site) and writes one
 // audit row.
 import 'server-only';
-import { asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { formatDayMonth, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import * as s from '@/server/db/schema';
@@ -53,6 +53,7 @@ export async function roomTypeRows(db: AnyDb): Promise<RoomTypeRow[]> {
       })
       .from(s.rateVariants)
       .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
+      .where(eq(s.rateVariants.retired, false))
       // Tiers sit right under their base type: Standard, Standard Plus, Executive, Executive Plus…
       .orderBy(asc(s.roomTypes.position), asc(s.rateVariants.position)),
     db
@@ -136,6 +137,137 @@ export async function saveRoomType(
     after: { name: input.name, price: input.price },
   });
   return { priceChanged: v.price !== input.price, from: v.price };
+}
+
+export type NewRoomType = {
+  name: string;
+  displayCode: string;
+  price: number;
+  /** Set to make a tier of an existing type (like Executive Plus under Executive). */
+  parent?: string | null;
+  beds?: string;
+  sleeps?: number;
+  includedGuests?: number;
+  bathroom?: string;
+  bestFor?: string;
+  amenities?: string[];
+};
+
+/** "STD+" → "STD_PLUS", "Exec 2" → "EXEC_2": the stored code, unique among types and tiers. */
+async function freeCode(db: AnyDb, displayCode: string) {
+  const base =
+    displayCode
+      .toUpperCase()
+      .replace(/\+/g, '_PLUS')
+      .replace(/[^A-Z0-9_]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '') || 'ROOM';
+  for (let i = 0; i < 50; i++) {
+    const code = i ? `${base}_${i + 1}` : base;
+    const [v] = await db.select({ id: s.rateVariants.id }).from(s.rateVariants).where(eq(s.rateVariants.code, code));
+    const [t] = await db.select({ id: s.roomTypes.id }).from(s.roomTypes).where(eq(s.roomTypes.code, code));
+    if (!v && !t) return code;
+  }
+  throw new AdminError('Pick another short code.', { displayCode: 'Pick another short code.' });
+}
+
+/** Adds a room type (with its own details) or a tier of an existing one. It shows on the website once it has rooms. */
+export async function addRoomType(db: AnyDb, by: Who, input: NewRoomType) {
+  const code = await freeCode(db, input.displayCode);
+  let typeId: string;
+  let position = 0;
+  if (input.parent) {
+    const [p] = await db
+      .select({ typeId: s.rateVariants.roomTypeId })
+      .from(s.rateVariants)
+      .where(and(eq(s.rateVariants.code, input.parent), eq(s.rateVariants.retired, false)));
+    if (!p) throw new AdminError('Pick the room type this is a tier of.', { parent: 'Pick a room type.' });
+    typeId = p.typeId;
+    const [m] = await db
+      .select({ n: sql<number>`coalesce(max(${s.rateVariants.position}), 0)::int` })
+      .from(s.rateVariants)
+      .where(eq(s.rateVariants.roomTypeId, typeId));
+    position = (m?.n ?? 0) + 1;
+  } else {
+    const [m] = await db.select({ n: sql<number>`coalesce(max(${s.roomTypes.position}), 0)::int` }).from(s.roomTypes);
+    const sleeps = input.sleeps ?? 2;
+    const [t] = await db
+      .insert(s.roomTypes)
+      .values({
+        code,
+        name: input.name,
+        beds: input.beds ?? '',
+        sleeps,
+        includedGuests: Math.min(sleeps, input.includedGuests ?? 2),
+        bathroom: input.bathroom ?? '',
+        bestFor: input.bestFor ?? '',
+        amenities: input.amenities ?? [],
+        position: (m?.n ?? 0) + 1,
+      })
+      .returning({ id: s.roomTypes.id });
+    typeId = t!.id;
+  }
+  const [v] = await db
+    .insert(s.rateVariants)
+    .values({ roomTypeId: typeId, code, displayCode: input.displayCode, name: input.name, pricePesewas: input.price, position })
+    .returning({ id: s.rateVariants.id });
+  await audit(db, {
+    actor: by,
+    action: 'Added room type',
+    entity: 'rate_variant',
+    entityId: v!.id,
+    target: input.name,
+    after: { code: input.displayCode, price: input.price, tierOf: input.parent ?? null },
+  });
+  return { code, name: input.name };
+}
+
+/**
+ * Removes a room type or tier. Its rooms must be moved or removed first. One that past
+ * bookings point at is retired (off the website and admin lists, history intact); otherwise deleted.
+ */
+export async function removeRoomType(db: AnyDb, by: Who, code: string) {
+  const [v] = await db
+    .select({ id: s.rateVariants.id, name: s.rateVariants.name, typeId: s.rateVariants.roomTypeId, typeCode: s.roomTypes.code })
+    .from(s.rateVariants)
+    .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
+    .where(and(eq(s.rateVariants.code, code), eq(s.rateVariants.retired, false)));
+  if (!v) throw new AdminError('That room type no longer exists.');
+  const [{ n: live } = { n: 0 }] = await db
+    .select({ n: count() })
+    .from(s.rooms)
+    .where(and(eq(s.rooms.rateVariantId, v.id), ne(s.rooms.status, 'retired')));
+  if (Number(live) > 0)
+    throw new AdminError(
+      `${v.name} still has ${live} room${Number(live) > 1 ? 's' : ''}. Move or remove ${Number(live) > 1 ? 'them' : 'it'} first.`,
+    );
+  const isBase = v.typeCode === code;
+  if (isBase) {
+    const [{ n: tiers } = { n: 0 }] = await db
+      .select({ n: count() })
+      .from(s.rateVariants)
+      .where(and(eq(s.rateVariants.roomTypeId, v.typeId), eq(s.rateVariants.retired, false), ne(s.rateVariants.id, v.id)));
+    if (Number(tiers) > 0) throw new AdminError(`Remove ${v.name}’s tiers first.`);
+  }
+  const [{ n: booked } = { n: 0 }] = await db.select({ n: count() }).from(s.bookings).where(eq(s.bookings.rateVariantId, v.id));
+  const [{ n: oldRooms } = { n: 0 }] = await db.select({ n: count() }).from(s.rooms).where(eq(s.rooms.rateVariantId, v.id));
+  const keep = Number(booked) > 0 || Number(oldRooms) > 0;
+  if (keep) {
+    await db.update(s.rateVariants).set({ retired: true }).where(eq(s.rateVariants.id, v.id));
+    if (isBase) await db.update(s.roomTypes).set({ retired: true }).where(eq(s.roomTypes.id, v.typeId));
+  } else {
+    await db.delete(s.rateVariants).where(eq(s.rateVariants.id, v.id));
+    if (isBase) await db.delete(s.roomTypes).where(eq(s.roomTypes.id, v.typeId));
+  }
+  await audit(db, {
+    actor: by,
+    action: 'Removed room type',
+    entity: 'rate_variant',
+    entityId: v.id,
+    target: v.name,
+    after: { kept: keep ? 'history kept' : 'deleted' },
+  });
+  return { name: v.name, kept: keep };
 }
 
 /* ───────────── rate rules ───────────── */

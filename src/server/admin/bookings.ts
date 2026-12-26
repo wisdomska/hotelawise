@@ -209,6 +209,7 @@ export async function deskVariants(db: AnyDb): Promise<DeskVariant[]> {
     })
     .from(s.rateVariants)
     .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
+    .where(eq(s.rateVariants.retired, false))
     .orderBy(asc(s.roomTypes.position), asc(s.rateVariants.position));
   return rows;
 }

@@ -4,8 +4,10 @@
 import { useEffect, useState } from 'react';
 import {
   addRoomAction,
+  addRoomTypeAction,
   blockDatesAction,
   changeRoomTypeAction,
+  removeRoomAction,
   loadRoomNumbers,
   loadRoomTypeOptions,
   savePromoAction,
@@ -15,17 +17,16 @@ import {
 import { todayInAccra, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { useAdmin } from '../context';
-import { AreaField, DateField, FieldGrid, Lines, ModalFrame, Note, SelectField, TextField } from '../modal';
+import { AreaField, ConfirmModal, DateField, FieldGrid, Lines, ModalFrame, Note, SelectField, TextField } from '../modal';
 import { useAction } from '../use-action';
 
-export const ROOM_OPTS = [
-  { value: 'all', label: 'All rooms' },
-  { value: 'STD', label: 'Standard' },
-  { value: 'EXE', label: 'Executive & Executive Plus' },
-  { value: 'VIP', label: 'VIP' },
-  { value: 'TWN', label: 'Twin' },
-];
-export const roomsLabel = (v: string | null | undefined) => ROOM_OPTS.find((o) => o.value === (v ?? 'all'))?.label ?? v ?? 'All rooms';
+/** "All rooms" or a room type's name, for rules and promo codes (types come from the database, D-66). */
+export const roomsLabel = (v: string | null | undefined, types: readonly { code: string; name: string }[] = []) =>
+  !v || v === 'all' ? 'All rooms' : (types.find((t) => t.code === v)?.name ?? v);
+function useRoomOpts() {
+  const o = useRoomTypes();
+  return [{ value: 'all', label: 'All rooms' }, ...(o?.types ?? [])];
+}
 
 function useForm<T extends Record<string, string>>(init: T) {
   const { run, busy, errors, setErrors } = useAction();
@@ -195,6 +196,7 @@ export type RuleSpec = {
 };
 
 export function RuleModal({ r, example }: { r: RuleSpec | null; example: { name: string; price: number } }) {
+  const roomOpts = useRoomOpts();
   const { closeModal } = useAdmin();
   const [step, setStep] = useState(0);
   const Y = todayInAccra().slice(0, 4);
@@ -262,7 +264,7 @@ export function RuleModal({ r, example }: { r: RuleSpec | null; example: { name:
       ) : (
         <>
           <FieldGrid>
-            <SelectField label="Which rooms?" value={f.rooms} onChange={set('rooms')} options={ROOM_OPTS} wide />
+            <SelectField label="Which rooms?" value={f.rooms} onChange={set('rooms')} options={roomOpts} wide />
             <SelectField
               label="Raise or lower?"
               value={f.direction}
@@ -317,6 +319,7 @@ export type PromoSpec = {
 };
 
 export function PromoModal({ p }: { p: PromoSpec | null }) {
+  const roomOpts = useRoomOpts();
   const { closeModal } = useAdmin();
   const [step, setStep] = useState(0);
   const { f, set, run, busy, errors, setErrors } = useForm({
@@ -399,7 +402,7 @@ export function PromoModal({ p }: { p: PromoSpec | null }) {
           {f.ends === 'date' && (
             <DateField label="Last day" value={f.until} onChange={set('until')} min={todayInAccra()} err={errors.until} />
           )}
-          <SelectField label="Which rooms?" value={f.rooms} onChange={set('rooms')} options={ROOM_OPTS} />
+          <SelectField label="Which rooms?" value={f.rooms} onChange={set('rooms')} options={roomOpts} />
           <TextField
             label="Minimum nights"
             value={f.minNights}
@@ -458,9 +461,9 @@ function useRoomTypes() {
   return o;
 }
 
-export function AddRoomModal() {
+export function AddRoomModal({ type: preset = '' }: { type?: string } = {}) {
   const o = useRoomTypes();
-  const { f, set, run, busy, errors, setErrors } = useForm({ number: '', type: '' });
+  const { f, set, run, busy, errors, setErrors } = useForm({ number: '', type: preset });
   const type = f.type || o?.types[0]?.value || '';
   return (
     <ModalFrame
@@ -499,3 +502,152 @@ export function ChangeRoomTypeModal({ number, current }: { number: string; curre
     </ModalFrame>
   );
 }
+
+/** A new room type with its own details, or a tier of an existing one (D-66). */
+export function AddRoomTypeModal({ types }: { types: { code: string; name: string; tier: boolean }[] }) {
+  const { f, set, run, busy, errors, setErrors } = useForm({
+    parent: '',
+    name: '',
+    displayCode: '',
+    price: '',
+    beds: '',
+    sleeps: '2',
+    includedGuests: '2',
+    bathroom: '',
+    bestFor: '',
+    amenities: '',
+  });
+  const tier = !!f.parent;
+  return (
+    <ModalFrame
+      title="Add a room type"
+      sub="It shows on the website once you add rooms to it. Photos are in Content › Photos."
+      confirm="Add room type"
+      busy={busy}
+      onConfirm={() => {
+        const err: Record<string, string> = {};
+        if (f.name.trim().length < 2) err.name = 'Give it a name.';
+        if (!/^[A-Za-z0-9+]{2,6}$/.test(f.displayCode.trim())) err.displayCode = 'Use 2–6 letters, numbers or +, like TWN.';
+        if (!(Number(f.price) > 0)) err.price = 'Enter a price above 0.';
+        if (!tier && !f.beds.trim()) err.beds = 'Describe the beds.';
+        if (Object.keys(err).length) return setErrors(err);
+        void run(() => addRoomTypeAction(f));
+      }}
+    >
+      <FieldGrid>
+        <SelectField
+          label="Kind"
+          value={f.parent}
+          onChange={set('parent')}
+          options={[
+            { value: '', label: 'A new room type' },
+            ...types.filter((t) => !t.tier).map((t) => ({ value: t.code, label: `A tier of ${t.name}` })),
+          ]}
+          wide
+        />
+        <TextField
+          label="Name"
+          value={f.name}
+          onChange={set('name')}
+          placeholder={tier ? 'e.g. Standard Plus' : 'e.g. Family'}
+          err={errors.name}
+        />
+        <TextField
+          label="Short code"
+          value={f.displayCode}
+          onChange={set('displayCode')}
+          placeholder={tier ? 'e.g. STD+' : 'e.g. FAM'}
+          err={errors.displayCode}
+        />
+        <TextField label="Price per night (GHS)" value={f.price} onChange={set('price')} numeric err={errors.price} />
+        {!tier && (
+          <>
+            <TextField label="Beds" value={f.beds} onChange={set('beds')} placeholder="e.g. 2 double beds" err={errors.beds} />
+            <SelectField
+              label="Sleeps (most guests)"
+              value={f.sleeps}
+              onChange={set('sleeps')}
+              options={['1', '2', '3', '4', '5', '6', '7', '8']}
+            />
+            <SelectField
+              label="Price covers (guests)"
+              value={f.includedGuests}
+              onChange={set('includedGuests')}
+              options={['1', '2', '3', '4', '5', '6', '7', '8']}
+            />
+            <TextField label="Bathroom" value={f.bathroom} onChange={set('bathroom')} placeholder="e.g. Private bathroom" />
+            <TextField label="Best for" value={f.bestFor} onChange={set('bestFor')} placeholder="e.g. Families" />
+            <AreaField label="Amenities (one per line)" value={f.amenities} onChange={set('amenities')} rows={4} wide />
+          </>
+        )}
+      </FieldGrid>
+      {tier && <Note>A tier shares its room type’s beds, amenities, photos and guest limits, with its own name and price.</Note>}
+    </ModalFrame>
+  );
+}
+
+/** One room type's rooms: add a number, move a room to another type, or remove it. */
+export function TypeRoomsModal({ code, name, numbers }: { code: string; name: string; numbers: string[] }) {
+  const { openModal, closeModal } = useAdmin();
+  return (
+    <ModalFrame
+      title={`${name} rooms`}
+      sub={
+        numbers.length
+          ? 'Move a room to another type, take it out, or add another.'
+          : 'No rooms yet. Add one and the type shows on the website.'
+      }
+      confirm="Add a room"
+      secondary={{ label: 'Close', on: closeModal }}
+      onConfirm={() => openModal(<AddRoomModal type={code} />)}
+    >
+      {numbers.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {numbers.map((n) => (
+            <div
+              key={n}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 10px',
+                border: '1px solid var(--line2)',
+                borderRadius: 8,
+              }}
+            >
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, flex: 1 }}>Room {n}</span>
+              <button type="button" onClick={() => openModal(<ChangeRoomTypeModal number={n} current={code} />)} style={smallBtn}>
+                Move to…
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openModal(
+                    <ConfirmModal
+                      title={`Remove room ${n}?`}
+                      sub="It comes off the room board and the website. Past bookings keep the room number."
+                      confirm="Remove room"
+                      run={() => removeRoomAction(n)}
+                    />,
+                  )
+                }
+                style={{ ...smallBtn, color: 'var(--red)' }}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </ModalFrame>
+  );
+}
+
+const smallBtn: React.CSSProperties = {
+  height: 32,
+  padding: '0 10px',
+  borderRadius: 8,
+  border: '1px solid var(--line2)',
+  background: 'transparent',
+  fontSize: 12.5,
+};

@@ -8,6 +8,8 @@ import { formatDayMonth, isIsoDate, todayInAccra } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { act, read } from '@/server/admin/act';
 import {
+  addRoomType,
+  removeRoomType,
   addBlackout,
   addRoom,
   changeRoomType,
@@ -29,7 +31,8 @@ import {
 
 const uuid = z.string().uuid();
 const pesewas = (v: string) => Math.round(Number(String(v).replace(/[^\d.]/g, '')) * 100);
-const ROOMS = ['all', 'STD', 'EXE', 'VIP', 'TWN'] as const;
+/** 'all' or a room type code; codes are whatever admins created (D-66). */
+const roomsField = z.string().regex(/^[A-Z0-9_]{1,16}$|^all$/);
 const site = { site: true };
 
 export async function loadRoomNumbers() {
@@ -141,7 +144,7 @@ export async function saveRuleAction(raw: {
         from: kind === 'range' ? md.parse(raw.from.slice(5)) : null,
         to: kind === 'range' ? md.parse(raw.to.slice(5)) : null,
         minNights: kind === 'longstay' ? minNights : null,
-        rooms: z.enum(ROOMS).parse(raw.rooms),
+        rooms: roomsField.parse(raw.rooms),
         direction,
         unit,
         amount: unit === 'pct' ? Math.round(v) : Math.round(v * 100),
@@ -208,7 +211,7 @@ export async function savePromoAction(raw: {
         type,
         value: type === 'pct' ? Math.round(v) : type === 'ghs' ? Math.round(v * 100) : 0,
         endsOn: raw.ends === 'date' ? raw.until : null,
-        rooms: z.enum(ROOMS).parse(raw.rooms),
+        rooms: roomsField.parse(raw.rooms),
         minNights: Math.min(minNights, 60),
       });
       return done(`${code} saved.`, 'Guests can use it at checkout now.');
@@ -358,6 +361,76 @@ export async function removeRoomAction(number: string) {
           ? 'Its past bookings keep the room number. Add the number again to bring it back.'
           : 'It’s off the website and the room board.',
       );
+    },
+    site,
+  );
+}
+
+/* ── room types ── */
+
+export async function addRoomTypeAction(raw: {
+  parent: string;
+  name: string;
+  displayCode: string;
+  price: string;
+  beds: string;
+  sleeps: string;
+  includedGuests: string;
+  bathroom: string;
+  bestFor: string;
+  amenities: string;
+}) {
+  const errs: Record<string, string> = {};
+  const price = pesewas(raw.price);
+  const displayCode = raw.displayCode.trim().toUpperCase();
+  const tier = !!raw.parent;
+  if (raw.name.trim().length < 2) errs.name = 'Give it a name.';
+  if (!/^[A-Z0-9+]{2,6}$/.test(displayCode)) errs.displayCode = 'Use 2–6 letters, numbers or +, like TWN.';
+  if (!(price > 0)) errs.price = 'Enter a price above 0.';
+  if (!tier && !raw.beds.trim()) errs.beds = 'Describe the beds.';
+  if (Object.keys(errs).length) return fail('Check the highlighted fields.', errs);
+  return act(
+    'rooms.edit',
+    async (tx, who) => {
+      const sleeps = z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(8)
+        .parse(raw.sleeps || '2');
+      const out = await addRoomType(tx, who, {
+        name: raw.name.trim().slice(0, 60),
+        displayCode,
+        price,
+        parent: tier ? z.string().max(16).parse(raw.parent) : null,
+        beds: raw.beds.trim().slice(0, 60),
+        sleeps,
+        includedGuests: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(8)
+          .parse(raw.includedGuests || '2'),
+        bathroom: raw.bathroom.trim().slice(0, 80),
+        bestFor: raw.bestFor.trim().slice(0, 120),
+        amenities: raw.amenities
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .slice(0, 30),
+      });
+      return done(`${out.name} added.`, 'Add rooms to it and it shows on the website.');
+    },
+    site,
+  );
+}
+
+export async function removeRoomTypeAction(code: string) {
+  return act(
+    'rooms.edit',
+    async (tx, who) => {
+      const out = await removeRoomType(tx, who, z.string().max(16).parse(code));
+      return done(`${out.name} removed.`, out.kept ? 'Past bookings keep it on their records.' : 'It’s gone from the website and admin.');
     },
     site,
   );
