@@ -261,6 +261,8 @@ export function PaymentModal({
   };
   const qty = Math.max(0, Math.floor(Number(f.qty) || 0));
   const cost = picked ? ` · ${formatGhs(picked.price * qty)}` : '';
+  // Opened from Add to bill: wait for the Extras list, so the empty "type it" form doesn't flash first.
+  const loading = f.for === 'extras';
   // Items have two buttons (D-96): "Add to bill" when they'll pay later, "Add and record payment" when they paid now.
   const submit = (paidNow: boolean) =>
     run(() =>
@@ -283,72 +285,85 @@ export function PaymentModal({
       sub={`${b.ref} · ${b.guest} · balance ${formatGhs(bal)}`}
       confirm={extras ? `Add and record payment${cost}` : checkIn ? 'Confirm payment and check in' : 'Record payment'}
       extra={extras ? { label: `Add to bill${cost}`, on: () => void submit(false) } : undefined}
-      busy={busy}
+      busy={busy || loading}
       onConfirm={() => void submit(true)}
     >
-      <FieldGrid>
-        <SelectField
-          label="Paying for"
-          value={f.for}
-          onChange={(v) =>
-            setF((x) => ({ ...x, for: v, item: v === 'bill' ? '' : firstIn(v), amount: v === 'bill' ? String(bal / 100) : '' }))
-          }
-          options={[
-            { value: 'bill', label: 'The room bill' },
-            ...(cats.length ? cats : ['Other']).map((cat) => ({
-              value: cat,
-              label: cat === 'Other' && !cats.length ? 'Drinks, water or other items' : cat,
-            })),
-          ]}
-        />
-        {extras && (
-          <SelectField
-            label="Item"
-            value={f.item}
-            onChange={set('item')}
-            options={[
-              ...inCat.map((i) => ({
-                value: i.id,
-                label: `${i.name} · ${formatGhs(i.price)} · ${i.stock ? `${i.stock} left` : 'out of stock'}`,
-              })),
-              { value: 'other', label: 'Something else (type it)' },
-            ]}
-          />
-        )}
-        {picked ? (
-          <TextField
-            label="How many"
-            value={f.qty}
-            onChange={set('qty')}
-            numeric
-            hint={`${formatGhs(picked.price)} each · ${picked.stock} left`}
-            err={errors.qty}
-          />
-        ) : (
-          <TextField
-            label={extras ? 'What they bought' : 'Reference (optional)'}
-            value={f.note}
-            onChange={set('note')}
-            placeholder={extras ? 'e.g. 1 Malta' : 'e.g. balance for extra guest'}
-            err={errors.note}
-          />
-        )}
-        {!picked && (
-          <TextField label="Amount (GHS)" value={f.amount} onChange={set('amount')} numeric placeholder="e.g. 300" err={errors.amount} />
-        )}
-        <SelectField
-          label={extras ? 'Paid by (Add and record only)' : 'Method'}
-          value={f.method}
-          onChange={set('method')}
-          options={METHOD_OPTS}
-        />
-        {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
-      </FieldGrid>
-      <Note>
-        {extras
-          ? `${picked ? `${qty} × ${picked.name} = ${formatGhs(picked.price * qty)}. ` : ''}Add to bill: owed, paid before check-out, no money recorded. Add and record payment: the guest paid now.${picked ? ' Either way it comes out of Extras stock.' : ''}`
-          : 'Only record money you have received. It shows in the daily cash-up under your name.'}
-      </Note>
+      {loading ? (
+        <Note>Loading items…</Note>
+      ) : (
+        <>
+          <FieldGrid>
+            <SelectField
+              label="Paying for"
+              value={f.for}
+              onChange={(v) =>
+                setF((x) => ({ ...x, for: v, item: v === 'bill' ? '' : firstIn(v), amount: v === 'bill' ? String(bal / 100) : '' }))
+              }
+              options={[
+                { value: 'bill', label: 'The room bill' },
+                ...(cats.length ? cats : ['Other']).map((cat) => ({
+                  value: cat,
+                  label: cat === 'Other' && !cats.length ? 'Drinks, water or other items' : cat,
+                })),
+              ]}
+            />
+            {extras && (
+              <SelectField
+                label="Item"
+                value={f.item}
+                onChange={set('item')}
+                options={[
+                  ...inCat.map((i) => ({
+                    value: i.id,
+                    label: `${i.name} · ${formatGhs(i.price)} · ${i.stock ? `${i.stock} left` : 'out of stock'}`,
+                  })),
+                  { value: 'other', label: 'Something else (type it)' },
+                ]}
+              />
+            )}
+            {picked ? (
+              <TextField
+                label="How many"
+                value={f.qty}
+                onChange={set('qty')}
+                numeric
+                hint={`${formatGhs(picked.price)} each · ${picked.stock} left`}
+                err={errors.qty}
+              />
+            ) : (
+              <TextField
+                label={extras ? 'What they bought' : 'Reference (optional)'}
+                value={f.note}
+                onChange={set('note')}
+                placeholder={extras ? 'e.g. 1 Malta' : 'e.g. balance for extra guest'}
+                err={errors.note}
+              />
+            )}
+            {!picked && (
+              <TextField
+                label="Amount (GHS)"
+                value={f.amount}
+                onChange={set('amount')}
+                numeric
+                placeholder="e.g. 300"
+                err={errors.amount}
+              />
+            )}
+            <SelectField
+              label={extras ? 'Paid by (Add and record only)' : 'Method'}
+              value={f.method}
+              onChange={set('method')}
+              options={METHOD_OPTS}
+            />
+            {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
+          </FieldGrid>
+          <Note>
+            {extras
+              ? `${picked ? `${qty} × ${picked.name} = ${formatGhs(picked.price * qty)}. ` : ''}Add to bill: owed, paid before check-out, no money recorded. Add and record payment: the guest paid now.${picked ? ' Either way it comes out of Extras stock.' : ''}`
+              : 'Only record money you have received. It shows in the daily cash-up under your name.'}
+          </Note>
+        </>
+      )}
     </ModalFrame>
   );
 }
