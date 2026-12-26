@@ -230,6 +230,10 @@ async function loadFromDatabase(): Promise<SiteData> {
 
   const photos: Record<string, SiteImage> = { ...fallback.photos };
   for (const slot of slots) photos[slot.slotKey] = { id: slot.imageId, alt: slot.alt, concept: slot.conceptLabel };
+  // A room type added in the admin has no photo until one is uploaded: show the Standard room's
+  // rather than take every page that lists rooms down.
+  const stand = photos['room.STD'] ?? Object.entries(photos).find(([k]) => k.startsWith('room.'))?.[1];
+  if (stand) for (const t of types) photos[`room.${t.code}`] ??= { ...stand, alt: t.name };
 
   return {
     settings: { ...fallback.settings, ...Object.fromEntries(settingsRows.map((r) => [r.key, r.value])) },
