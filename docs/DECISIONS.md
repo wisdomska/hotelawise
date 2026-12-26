@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-72 Add a room picks from existing rooms first
+
+Rooms & rates › Add room has a Room dropdown listing the rooms already in the system: removed rooms (bring it back) and rooms of other types (move it here, which changes its type, as long as it has no guest or upcoming stays). "+ Create a new room", last in the list, shows a field for the new number. With no existing rooms to offer, the form goes straight to a new room.
+
 ## D-71 Check-in can be any time
 
 Settings › Stay & services and Rooms & rates › Policies pick check-in and check-out times from a dropdown (every half hour) instead of typing them. Check-in also offers "Any time (24 hours)", stored as `anytime`. Then the confirmation email says "Check in any time, check-out by 12 noon.", the day-before reminder says "Check in any time", and the site's structured data gives 00:00. Cancellation terms still count from 2pm on the check-in day, so choosing "any time" doesn't change anyone's refund window.

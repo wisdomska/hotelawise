@@ -459,33 +459,62 @@ export function BlackoutModal() {
 }
 
 function useRoomTypes() {
-  const [o, setO] = useState<{ types: { value: string; label: string }[]; removed: string[] } | null>(null);
+  const [o, setO] = useState<{ types: { value: string; label: string; numbers: string[] }[]; removed: string[] } | null>(null);
   useEffect(() => {
     void loadRoomTypeOptions().then((x) => setO(x));
   }, []);
   return o;
 }
 
+const NEW_ROOM = 'new';
+
+/** Pick a room already in the system (a removed one to bring back, or one to move from another type), or create one. */
 export function AddRoomModal({ type: preset = '' }: { type?: string } = {}) {
   const o = useRoomTypes();
-  const { f, set, run, busy, errors, setErrors } = useForm({ number: '', type: preset });
+  const { f, set, run, busy, errors, setErrors } = useForm({ room: '', number: '', type: preset });
   const type = f.type || o?.types[0]?.value || '';
+  const others = (o?.types ?? []).filter((t) => t.value !== type);
+  const roomOpts = [
+    ...(o?.removed ?? []).map((n) => ({ value: `r:${n}`, label: `${n} · removed, bring it back` })),
+    ...others.flatMap((t) => t.numbers.map((n) => ({ value: `m:${n}`, label: `${n} · move from ${t.label}` }))),
+    { value: NEW_ROOM, label: '+ Create a new room' },
+  ];
+  // With nothing in the system to pick, go straight to a new room.
+  const room = f.room || (roomOpts.length === 1 ? NEW_ROOM : '');
+  const number = room === NEW_ROOM ? f.number.trim() : room.slice(2);
+  const moving = room.startsWith('m:');
   return (
     <ModalFrame
       title="Add a room"
-      sub="It goes on the room board and can be booked on the website straight away, at its type’s price."
-      confirm="Add room"
+      sub={
+        moving
+          ? 'The room moves to this type and takes its price. Not possible while it has a guest or upcoming stays.'
+          : 'It goes on the room board and can be booked on the website straight away, at its type’s price.'
+      }
+      confirm={moving ? 'Move room' : 'Add room'}
       busy={busy}
       onConfirm={() => {
-        if (!f.number.trim()) return setErrors({ number: 'Enter the room number.' });
-        void run(() => addRoomAction({ number: f.number, type }));
+        if (!room) return setErrors({ room: 'Pick a room, or create a new one.' });
+        if (!number) return setErrors({ number: 'Enter the new room’s number.' });
+        void run(() => (moving ? changeRoomTypeAction(number, type) : addRoomAction({ number, type })));
       }}
     >
       <FieldGrid>
-        <TextField label="Room number" value={f.number} onChange={set('number')} placeholder="e.g. 209" err={errors.number} />
         <SelectField label="Room type" value={type} onChange={set('type')} options={o?.types ?? []} err={errors.type} />
+        <SelectField
+          label="Room"
+          value={room}
+          onChange={(v) => {
+            set('room')(v);
+            setErrors({});
+          }}
+          options={roomOpts}
+          err={errors.room}
+        />
+        {room === NEW_ROOM && (
+          <TextField label="New room number" value={f.number} onChange={set('number')} placeholder="e.g. 209" err={errors.number} wide />
+        )}
       </FieldGrid>
-      {!!o?.removed.length && <Note>Removed rooms you can bring back by adding the number again: {o.removed.join(', ')}.</Note>}
     </ModalFrame>
   );
 }

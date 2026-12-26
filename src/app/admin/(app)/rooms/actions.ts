@@ -315,7 +315,7 @@ export async function savePoliciesAction(patch: Record<string, string | boolean>
 
 export async function loadRoomTypeOptions() {
   return read('rooms.edit', async (d) => ({
-    types: (await roomTypeRows(d)).map((t) => ({ value: t.code, label: t.name })),
+    types: (await roomTypeRows(d)).map((t) => ({ value: t.code, label: t.name, numbers: t.numbers })),
     removed: await removedRooms(d),
   }));
 }

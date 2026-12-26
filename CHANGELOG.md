@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Admin: Add a room picks from rooms already in the system (removed ones to bring back, or one to move from another type), or creates a new room (D-72).
 - Admin: Venues & enquiries › Venues adds, edits (with photo and hire price) and removes venues; the venues are now Shops' Compound, Top Floor Conference Room and Events Hall (D-70).
 - Settings: check-in and check-out are picked from a dropdown, and check-in can be "any time" (D-71).
 - Admin: click a value in a table (stock, price, beds, dates…) to open the edit form on that field; add a photo while adding or editing a rental item; the home booking bar's inactive tab is easier to read (D-69).
