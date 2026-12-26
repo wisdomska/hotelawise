@@ -30,8 +30,10 @@ import {
   createPendingPayment,
   findPromo,
   freeByVariant,
+  freeNumbersByVariant,
   HoldExpiredError,
   NoRoomAvailableError,
+  RoomNumberTakenError,
   soldOutNights,
   startHold,
   UNKNOWN_PROMO,
@@ -69,9 +71,10 @@ const range = z
 
 /* ───────────── availability ───────────── */
 
-export type AvailabilityView = { ok: true; free: Record<string, number>; soldOut: string[] } | { ok: false; error: string };
+export type AvailabilityView =
+  { ok: true; free: Record<string, number>; numbers: Record<string, string[]>; soldOut: string[] } | { ok: false; error: string };
 
-/** Free rooms per rate for the stay (1 or 0: the site never reveals how many are left, D-55),
+/** Free rooms per rate for the stay (1 or 0), the free room numbers the guest picks from (D-63),
  * and sold-out nights for the two months on screen. */
 export async function bookingAvailability(checkIn: string, checkOut: string, monthStart: string): Promise<AvailabilityView> {
   const r = range.safeParse({ checkIn, checkOut });
@@ -82,33 +85,38 @@ export async function bookingAvailability(checkIn: string, checkOut: string, mon
     return {
       ok: true,
       free: Object.fromEntries(data.rooms.flatMap((x) => x.variants).map((v) => [v.code, Math.min(1, v.roomCount)])),
+      numbers: {},
       soldOut: [],
     };
   }
   const now = new Date();
   const d = await db();
   const from = monthStart < todayInAccra(now) ? todayInAccra(now) : monthStart;
-  const [free, soldOut] = await Promise.all([
+  const [free, numbers, soldOut] = await Promise.all([
     freeByVariant(d, checkIn, checkOut, now),
+    freeNumbersByVariant(d, checkIn, checkOut, now),
     soldOutNights(d, from, Math.max(1, nightsBetween(from, addDays(monthStart, 62))), now),
   ]);
-  return { ok: true, free: Object.fromEntries(Object.entries(free).map(([k, n]) => [k, Math.min(1, n)])), soldOut };
+  return { ok: true, free: Object.fromEntries(Object.entries(free).map(([k, n]) => [k, Math.min(1, n)])), numbers, soldOut };
 }
 
 /* ───────────── hold ───────────── */
 
 /** `expiresIn` is relative, so a phone with a wrong clock still counts down correctly. */
-export type HoldResult = { ok: true; token: string; expiresIn: number } | { ok: false; error: string; soldOut?: boolean };
+export type HoldResult =
+  { ok: true; token: string; expiresIn: number } | { ok: false; error: string; soldOut?: boolean; roomTaken?: boolean };
 
 export async function holdRoom(input: {
   variant: string;
   checkIn: string;
   checkOut: string;
   guests: number;
+  room?: string | null;
   turnstile: string | null;
 }): Promise<HoldResult> {
   const r = range.safeParse(input);
   if (!r.success) return { ok: false, error: 'Pick a check-out date after your check-in.' };
+  const room = typeof input.room === 'string' && /^[A-Za-z0-9-]{1,10}$/.test(input.room) ? input.room : undefined;
   const ip = await clientIp();
   if (!(await allow('hold', ip))) return { ok: false, error: 'Too many tries. Give it a few minutes, or call us.' };
   if (!dbReady()) return { ok: false, error: `Online booking opens soon. Call ${await callUs()} and the desk will book you in.` };
@@ -123,11 +131,13 @@ export async function holdRoom(input: {
         checkOut: input.checkOut,
         guests: Math.round(input.guests),
         sessionId: sid,
+        roomNumber: room,
       }),
     );
     availabilityChanged();
     return { ok: true, token: held.token, expiresIn: held.expiresAt.getTime() - Date.now() };
   } catch (e) {
+    if (e instanceof RoomNumberTakenError) return { ok: false, roomTaken: true, error: e.message };
     if (e instanceof NoRoomAvailableError)
       return { ok: false, soldOut: true, error: 'Someone just took the last one for those dates. Try another room or other dates.' };
     if (e instanceof RangeError) return { ok: false, error: e.message };

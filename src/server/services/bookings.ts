@@ -7,7 +7,7 @@ import { accraInstant, addDays, nightsBetween, todayInAccra, type IsoDate } from
 import * as s from '@/server/db/schema';
 import { rowsOf } from '@/server/db/rows';
 import { SEED_SETTINGS } from '@/server/content/defaults';
-import { createHold, expireLapsedHolds, isExclusionViolation, NoRoomAvailableError, type AnyDb } from './holds';
+import { createHold, expireLapsedHolds, isExclusionViolation, NoRoomAvailableError, RoomNumberTakenError, type AnyDb } from './holds';
 import type { PromoCode, RateRule, VariantCode } from './pricing';
 import { depositFor, quoteStay, type Quote } from './quote';
 import { nextRef } from './references';
@@ -133,6 +133,25 @@ export async function freeByVariant(db: AnyDb, checkIn: IsoDate, checkOut: IsoDa
   return Object.fromEntries(rowsOf<{ code: string; free: number }>(res).map((r) => [r.code, r.free]));
 }
 
+/** Free room numbers per rate variant for the stay, in number order (the guest picks one, D-63). */
+export async function freeNumbersByVariant(db: AnyDb, checkIn: IsoDate, checkOut: IsoDate, now: Date): Promise<Record<string, string[]>> {
+  const res = await db.execute(sql`
+    select v.code, r.number
+      from rooms r join rate_variants v on v.id = r.rate_variant_id
+     where r.status not in ('maintenance', 'out_of_order', 'retired')
+       and not exists (select 1 from blackout_dates b
+                        where b.starts < ${checkOut}::date and b.ends >= ${checkIn}::date
+                          and (b.room_ids is null or r.id = any(b.room_ids)))
+       and not exists (select 1 from room_allocations a
+                        where a.room_id = r.id and a.active
+                          and (a.hold_expires_at is null or a.hold_expires_at > ${now.toISOString()})
+                          and a.stay && daterange(${checkIn}::date, ${checkOut}::date))
+     order by r.number`);
+  const out: Record<string, string[]> = {};
+  for (const r of rowsOf<{ code: string; number: string }>(res)) (out[r.code] ??= []).push(r.number);
+  return out;
+}
+
 /** Nights in [from, from+days) with no room of any kind left (struck through on the calendar). */
 export async function soldOutNights(db: AnyDb, from: IsoDate, days: number, now: Date): Promise<IsoDate[]> {
   const res = await db.execute(sql`
@@ -155,7 +174,15 @@ export async function soldOutNights(db: AnyDb, from: IsoDate, days: number, now:
 
 export async function startHold(
   db: AnyDb,
-  input: { variantCode: string; checkIn: IsoDate; checkOut: IsoDate; guests: number; sessionId: string; now?: Date },
+  input: {
+    variantCode: string;
+    checkIn: IsoDate;
+    checkOut: IsoDate;
+    guests: number;
+    sessionId: string;
+    roomNumber?: string;
+    now?: Date;
+  },
 ) {
   const now = input.now ?? new Date();
   const v = await variantByCode(db, input.variantCode);
@@ -171,6 +198,7 @@ export async function startHold(
     guests: input.guests,
     sessionId: input.sessionId,
     publicToken: token,
+    roomNumber: input.roomNumber,
     now,
   });
   return { token, expiresAt: hold.expiresAt };
@@ -500,6 +528,7 @@ export type GuestBooking = {
   typeCode: string;
   typeName: string;
   variantName: string;
+  roomNumber: string | null;
   checkIn: IsoDate;
   checkOut: IsoDate;
   nights: number;
@@ -532,10 +561,12 @@ export async function bookingBy(db: AnyDb, where: { token?: string; ref?: string
       phone: s.customers.phoneE164,
       email: s.customers.email,
       promoCode: s.promoCodes.code,
+      roomNumber: s.rooms.number,
     })
     .from(s.bookings)
     .innerJoin(s.rateVariants, eq(s.rateVariants.id, s.bookings.rateVariantId))
     .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
+    .leftJoin(s.rooms, eq(s.rooms.id, s.bookings.roomId))
     .leftJoin(s.customers, eq(s.customers.id, s.bookings.customerId))
     .leftJoin(s.promoCodes, eq(s.promoCodes.id, s.bookings.promoCodeId))
     .where(cond);
@@ -568,6 +599,7 @@ export async function bookingBy(db: AnyDb, where: { token?: string; ref?: string
     typeCode: row.typeCode,
     typeName: row.typeName,
     variantName: row.variantName,
+    roomNumber: row.roomNumber ?? null,
     checkIn: b.checkIn,
     checkOut: b.checkOut,
     nights: nightsBetween(b.checkIn, b.checkOut),
@@ -757,7 +789,7 @@ export async function previewDateChange(
   return { ok: true, newTotal: q.total, due: Math.max(0, q.total - b.paid) };
 }
 
-export { NoRoomAvailableError };
+export { NoRoomAvailableError, RoomNumberTakenError };
 
 /** The rental-order side of settlePayment (same transaction, payment row locked). */
 async function settleOrder(tx: AnyDb, p: typeof s.payments.$inferSelect, v: Verified, now: Date): Promise<SettleOutcome> {

@@ -82,7 +82,7 @@ export function manageView(
     status,
     statusBg: tone[0]!,
     statusFg: tone[1]!,
-    title: `${b.typeName} room`,
+    title: b.roomNumber ? `${b.typeName} room ${b.roomNumber}` : `${b.typeName} room`,
     typeName: b.variantName,
     range: `${formatShortDate(b.checkIn)} → ${formatShortDate(b.checkOut)}`,
     guestsLabel: `${b.guests} guest${b.guests === 1 ? '' : 's'}`,

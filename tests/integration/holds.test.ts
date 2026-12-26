@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import * as schema from '@/server/db/schema';
-import { confirmHold, createHold, NoRoomAvailableError, releaseHold, sweepExpiredHolds } from '@/server/services/holds';
+import {
+  confirmHold,
+  createHold,
+  NoRoomAvailableError,
+  releaseHold,
+  RoomNumberTakenError,
+  sweepExpiredHolds,
+} from '@/server/services/holds';
+import { freeNumbersByVariant } from '@/server/services/bookings';
 import { freshDb } from './db';
 
 let h: Awaited<ReturnType<typeof freshDb>>;
@@ -112,6 +120,25 @@ describe('room holds (database-enforced)', () => {
     await releaseHold(h.db, c.bookingId);
     const [bk] = await h.db.select().from(schema.bookings).where(eq(schema.bookings.id, c.bookingId));
     expect(bk!.status).toBe('expired');
+  });
+
+  it('holds the room number the guest picked, and refuses it once taken', async () => {
+    const pick = (room: string) =>
+      createHold(h.db, {
+        rateVariantId: vipId,
+        checkIn: '2027-03-01',
+        checkOut: '2027-03-03',
+        guests: 2,
+        sessionId: 's',
+        publicToken: `tok-${++n}`,
+        roomNumber: room,
+      });
+    const now = new Date();
+    expect((await freeNumbersByVariant(h.db, '2027-03-01', '2027-03-03', now)).VIP).toEqual(['206', '207', '208']);
+    const a = await pick('208');
+    expect(a.roomId).toBe(roomIds[2]);
+    await expect(pick('208')).rejects.toBeInstanceOf(RoomNumberTakenError);
+    expect((await freeNumbersByVariant(h.db, '2027-03-02', '2027-03-04', now)).VIP).toEqual(['206', '207']);
   });
 
   it('skips rooms in maintenance and blacked-out nights', async () => {

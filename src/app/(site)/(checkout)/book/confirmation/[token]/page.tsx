@@ -193,7 +193,9 @@ export default async function ConfirmationPage({
           </span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
-          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 22 }}>{b.variantName} Room</span>
+          <span style={{ fontFamily: 'var(--font-serif)', fontSize: 22 }}>
+            {b.variantName} Room{b.roomNumber ? ` ${b.roomNumber}` : ''}
+          </span>
           <span style={{ color: 'rgba(0,0,58,0.7)' }}>
             {formatShortDate(b.checkIn)} → {formatShortDate(b.checkOut)} · {b.nights} night{b.nights === 1 ? '' : 's'} · {b.guests} guest
             {b.guests === 1 ? '' : 's'}

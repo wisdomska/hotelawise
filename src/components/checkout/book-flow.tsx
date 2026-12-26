@@ -3,7 +3,7 @@
 // details, 3 pay. Leaving step 1 puts a real 15-minute hold on a room; paying
 // goes through Paystack, and the server confirms only what Paystack verifies.
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   bookingAvailability,
   holdRoom,
@@ -125,7 +125,15 @@ export function BookFlow(p: BookFlowProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [turnstile, setTurnstile] = useState<string | null>(null);
-  const [avail, setAvail] = useState<{ key: string; free: Record<string, number>; soldOut: Set<string>; at: string } | null>(null);
+  const [avail, setAvail] = useState<{
+    key: string;
+    free: Record<string, number>;
+    numbers: Record<string, string[]>;
+    soldOut: Set<string>;
+    at: string;
+  } | null>(null);
+  // The room number the guest picked under their room type (D-63).
+  const [roomNo, setRoomNo] = useState<string | null>(null);
   const [gf, setGf] = useState({ name: '', dialCode: '+233', phone: '', email: '', arrival: 'Not sure yet', notes: '' });
   const [ge, setGe] = useState<GuestErrors>({});
   const [plan, setPlan] = useState<Plan>('deposit');
@@ -163,6 +171,10 @@ export function BookFlow(p: BookFlowProps) {
   const loading = !avail || avail.key !== availKey;
   const freeOf = (v: string) => (loading ? 0 : (avail!.free[v] ?? 0));
   const selAvail = selVariant ? freeOf(selVariant.code) : 0;
+  const numbersOf = (v: string) => (loading ? [] : (avail!.numbers[v] ?? []));
+  const selNumbers = selVariant ? numbersOf(selVariant.code) : [];
+  // Keep the guest's pick while it is still free; otherwise offer the first free room.
+  const pickedNo = roomNo && selNumbers.includes(roomNo) ? roomNo : (selNumbers[0] ?? null);
   const validSel = !!selRoom && !loading && selAvail > 0 && guests <= selRoom.sleeps && nights > 0;
 
   // Live availability for the dates and the months on screen.
@@ -178,7 +190,8 @@ export function BookFlow(p: BookFlowProps) {
     const t = setTimeout(() => {
       bookingAvailability(ci, co, monthStart).then((r) => {
         if (!live) return;
-        if (r.ok) setAvail({ key: `${ci}|${co}|${calOffset}`, free: r.free, soldOut: new Set(r.soldOut), at: accraClock() });
+        if (r.ok)
+          setAvail({ key: `${ci}|${co}|${calOffset}`, free: r.free, numbers: r.numbers, soldOut: new Set(r.soldOut), at: accraClock() });
         else notify(r.error);
       });
     }, 180);
@@ -271,11 +284,11 @@ export function BookFlow(p: BookFlowProps) {
       return;
     }
     setBusy(true);
-    const r = await holdRoom({ variant: selVariant.code, checkIn: ci, checkOut: co, guests, turnstile });
+    const r = await holdRoom({ variant: selVariant.code, checkIn: ci, checkOut: co, guests, room: pickedNo, turnstile });
     setBusy(false);
     if (!r.ok) {
       notify(r.error);
-      if (r.soldOut) setAvail(null);
+      if (r.soldOut || r.roomTaken) setAvail(null);
       return;
     }
     setHold({ token: r.token, expiresAt: Date.now() + r.expiresIn });
@@ -287,7 +300,7 @@ export function BookFlow(p: BookFlowProps) {
   const renewHold = async () => {
     if (!selVariant) return;
     setBusy(true);
-    const r = await holdRoom({ variant: selVariant.code, checkIn: ci, checkOut: co, guests, turnstile });
+    const r = await holdRoom({ variant: selVariant.code, checkIn: ci, checkOut: co, guests, room: pickedNo, turnstile });
     setBusy(false);
     if (!r.ok) {
       notify(r.error);
@@ -800,87 +813,144 @@ export function BookFlow(p: BookFlowProps) {
                   <div role="radiogroup" aria-label="Choose a room" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {roomOpts.map((o) => {
                       const on = sel === o.key;
+                      const nums = on && !o.disabled ? numbersOf(o.variant.code) : [];
                       return (
-                        <button
-                          key={o.key}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          disabled={o.disabled}
-                          onClick={() => setSel(o.key)}
-                          className="aw-press"
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'var(--c-row)',
-                            gap: 16,
-                            alignItems: 'center',
-                            padding: 12,
-                            borderRadius: 20,
-                            border: `1.5px solid ${on ? '#000063' : 'rgba(0,0,99,0.16)'}`,
-                            background: '#FFFFFF',
-                            textAlign: 'left',
-                            color: '#00003A',
-                            opacity: o.disabled ? 0.55 : 1,
-                          }}
-                        >
-                          <div style={{ position: 'relative', height: 88, borderRadius: 16, overflow: 'hidden', background: '#F6E2B3' }}>
-                            <SiteImage
-                              image={o.room.image}
-                              alt=""
-                              fill
-                              sizes="120px"
-                              style={{ objectFit: 'cover', filter: 'saturate(0.92)' }}
-                            />
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                              <span
-                                style={{
-                                  fontFamily: mono,
-                                  fontSize: 13,
-                                  padding: '2px 8px',
-                                  borderRadius: 5,
-                                  background: '#000063',
-                                  color: '#F5F2EA',
-                                }}
-                              >
-                                {o.room.code}
-                              </span>
-                              <span style={{ fontFamily: 'var(--font-serif)', fontSize: 21 }}>{o.variant.name}</span>
-                            </div>
-                            <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.65)' }}>
-                              {o.room.beds} · up to {o.room.sleeps} guests
-                            </span>
-                            {o.badge && (
-                              <span
-                                style={{
-                                  fontFamily: mono,
-                                  fontSize: 11,
-                                  alignSelf: 'flex-start',
-                                  padding: '3px 8px',
-                                  borderRadius: 999,
-                                  background: o.tone[0],
-                                  color: o.tone[1],
-                                }}
-                              >
-                                {o.badge}
-                              </span>
-                            )}
-                          </div>
-                          <div
+                        <Fragment key={o.key}>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            disabled={o.disabled}
+                            onClick={() => setSel(o.key)}
+                            className="aw-press"
                             style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'flex-end',
-                              gap: 4,
-                              fontFamily: mono,
-                              whiteSpace: 'nowrap',
+                              display: 'grid',
+                              gridTemplateColumns: 'var(--c-row)',
+                              gap: 16,
+                              alignItems: 'center',
+                              padding: 12,
+                              borderRadius: 20,
+                              border: `1.5px solid ${on ? '#000063' : 'rgba(0,0,99,0.16)'}`,
+                              background: '#FFFFFF',
+                              textAlign: 'left',
+                              color: '#00003A',
+                              opacity: o.disabled ? 0.55 : 1,
                             }}
                           >
-                            <span style={{ fontSize: 17, fontWeight: 500 }}>{ghs0(o.variant.price)}</span>
-                            <span style={{ fontSize: 11, color: 'rgba(0,0,58,0.55)' }}>per night</span>
-                          </div>
-                        </button>
+                            <div style={{ position: 'relative', height: 88, borderRadius: 16, overflow: 'hidden', background: '#F6E2B3' }}>
+                              <SiteImage
+                                image={o.room.image}
+                                alt=""
+                                fill
+                                sizes="120px"
+                                style={{ objectFit: 'cover', filter: 'saturate(0.92)' }}
+                              />
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                                <span
+                                  style={{
+                                    fontFamily: mono,
+                                    fontSize: 13,
+                                    padding: '2px 8px',
+                                    borderRadius: 5,
+                                    background: '#000063',
+                                    color: '#F5F2EA',
+                                  }}
+                                >
+                                  {o.room.code}
+                                </span>
+                                <span style={{ fontFamily: 'var(--font-serif)', fontSize: 21 }}>{o.variant.name}</span>
+                              </div>
+                              <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.65)' }}>
+                                {o.room.beds} · up to {o.room.sleeps} guests
+                              </span>
+                              {o.badge && (
+                                <span
+                                  style={{
+                                    fontFamily: mono,
+                                    fontSize: 11,
+                                    alignSelf: 'flex-start',
+                                    padding: '3px 8px',
+                                    borderRadius: 999,
+                                    background: o.tone[0],
+                                    color: o.tone[1],
+                                  }}
+                                >
+                                  {o.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'flex-end',
+                                gap: 4,
+                                fontFamily: mono,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <span style={{ fontSize: 17, fontWeight: 500 }}>{ghs0(o.variant.price)}</span>
+                              <span style={{ fontSize: 11, color: 'rgba(0,0,58,0.55)' }}>per night</span>
+                            </div>
+                          </button>
+                          {nums.length > 0 && (
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 10,
+                                margin: '-4px 0 4px 24px',
+                                padding: '12px 14px',
+                                borderLeft: '2px solid #000063',
+                                borderRadius: '0 16px 16px 0',
+                                background: 'rgba(0,0,99,0.04)',
+                                animation: 'aw-up 200ms var(--ease-enter)',
+                              }}
+                            >
+                              <span
+                                id={`rooms-${o.key}`}
+                                style={{ fontFamily: mono, fontSize: 11, letterSpacing: '0.08em', color: 'rgba(0,0,58,0.65)' }}
+                              >
+                                PICK YOUR ROOM
+                              </span>
+                              <div
+                                role="radiogroup"
+                                aria-labelledby={`rooms-${o.key}`}
+                                style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
+                              >
+                                {nums.map((n) => {
+                                  const picked = n === pickedNo;
+                                  return (
+                                    <button
+                                      key={n}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={picked}
+                                      aria-label={`Room ${n}`}
+                                      onClick={() => setRoomNo(n)}
+                                      className="aw-press"
+                                      style={{
+                                        minWidth: 64,
+                                        minHeight: 44,
+                                        padding: '8px 12px',
+                                        borderRadius: 12,
+                                        border: `1.5px solid ${picked ? '#000063' : 'rgba(0,0,99,0.16)'}`,
+                                        background: picked ? '#000063' : '#FFFFFF',
+                                        color: picked ? '#F5F2EA' : '#00003A',
+                                        fontFamily: mono,
+                                        fontSize: 14,
+                                      }}
+                                    >
+                                      {n}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </Fragment>
                       );
                     })}
                   </div>
@@ -1364,7 +1434,7 @@ export function BookFlow(p: BookFlowProps) {
           <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
               <span style={{ fontFamily: 'var(--font-serif)', fontSize: 22 }}>
-                {selVariant ? `${selVariant.name} Room` : 'No room yet'}
+                {selVariant ? `${selVariant.name} Room${pickedNo ? ` ${pickedNo}` : ''}` : 'No room yet'}
               </span>
               <span style={{ fontFamily: mono, fontSize: 12, color: 'rgba(0,0,58,0.6)' }}>{selRoom?.code ?? ''}</span>
             </div>

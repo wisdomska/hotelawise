@@ -20,6 +20,7 @@ const booking = (over: Partial<GuestBooking> = {}): GuestBooking => ({
   paymentStatus: 'deposit',
   payMode: 'deposit',
   variantCode: 'EXE_PLUS',
+  roomNumber: null,
   typeCode: 'EXE',
   typeName: 'Executive',
   variantName: 'Executive Plus',

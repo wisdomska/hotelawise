@@ -32,7 +32,7 @@ export function fillTemplate(template: string, vars: Record<string, string>): st
 }
 
 export async function bookingConfirmed(b: GuestBooking, contact: Contact, smsTemplate: string) {
-  const room = `${b.variantName} Room`;
+  const room = b.roomNumber ? `${b.variantName} Room ${b.roomNumber}` : `${b.variantName} Room`;
   const sms = fillTemplate(smsTemplate, {
     first_name: firstName(b.guestName),
     room,
@@ -173,7 +173,7 @@ export async function rentalLateRefund(o: GuestOrder, amount: number, contact: C
 export async function checkInReminder(b: GuestBooking, contact: Contact, checkInHour: string) {
   const due = Math.max(0, b.total - b.paid);
   const msg =
-    `Hotel A-Wise: see you tomorrow, ${firstName(b.guestName)}. ${b.variantName} Room, ref ${b.ref}. ` +
+    `Hotel A-Wise: see you tomorrow, ${firstName(b.guestName)}. ${b.variantName} Room${b.roomNumber ? ` ${b.roomNumber}` : ''}, ref ${b.ref}. ` +
     `Check-in from ${checkInHour}; the desk is open all night.` +
     (due ? ` ${formatGhs(due)} is due at the desk.` : '') +
     ` No. 1 Wisepak Lane, New Asofan. ${contact.phone}`;

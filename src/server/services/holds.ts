@@ -14,6 +14,14 @@ export type AnyDb = PgDatabase<PgQueryResultHKT, typeof schema, any>;
 export const HOLD_MINUTES = 15;
 const EXCLUSION_VIOLATION = '23P01';
 
+/** The guest picked a room number that someone else took (or that went off sale) a moment ago. */
+export class RoomNumberTakenError extends Error {
+  constructor(readonly room: string) {
+    super(`Room ${room} was just taken. Pick another.`);
+    this.name = 'RoomNumberTakenError';
+  }
+}
+
 export class NoRoomAvailableError extends Error {
   constructor() {
     super('No room of this type is free for those dates.');
@@ -56,11 +64,12 @@ export async function expireLapsedHolds(tx: AnyDb, now: Date, range?: { checkIn:
 }
 
 /** Candidate rooms for a variant, in room-number order, skipping blackouts and rooms off sale. */
-async function candidateRooms(tx: AnyDb, rateVariantId: string, checkIn: IsoDate, checkOut: IsoDate, now: Date) {
+async function candidateRooms(tx: AnyDb, rateVariantId: string, checkIn: IsoDate, checkOut: IsoDate, now: Date, only?: string) {
   const rows = await tx.execute(sql`
     select r.id
       from ${schema.rooms} r
      where r.rate_variant_id = ${rateVariantId}
+       ${only ? sql`and r.number = ${only}` : sql``}
        and r.status not in ('maintenance', 'out_of_order', 'retired')
        and not exists (
          select 1 from ${schema.blackoutDates} b
@@ -82,6 +91,8 @@ export type HoldInput = {
   guests: number;
   sessionId: string;
   publicToken: string;
+  /** The room number the guest picked; without one, the first free room of the variant. */
+  roomNumber?: string;
   now?: Date;
 };
 
@@ -98,7 +109,8 @@ export async function createHold(db: AnyDb, input: HoldInput) {
     await expireLapsedHolds(tx, now, input);
   });
 
-  const candidates = await candidateRooms(db, input.rateVariantId, input.checkIn, input.checkOut, now);
+  const candidates = await candidateRooms(db, input.rateVariantId, input.checkIn, input.checkOut, now, input.roomNumber);
+  if (input.roomNumber && !candidates.length) throw new RoomNumberTakenError(input.roomNumber);
   for (const roomId of candidates) {
     try {
       return await db.transaction(async (tx) => {
@@ -130,6 +142,7 @@ export async function createHold(db: AnyDb, input: HoldInput) {
       throw e;
     }
   }
+  if (input.roomNumber) throw new RoomNumberTakenError(input.roomNumber);
   throw new NoRoomAvailableError();
 }
 

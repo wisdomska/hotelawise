@@ -110,7 +110,7 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
   return (
     <ModalFrame
       title="New booking"
-      sub="For phone, WhatsApp and walk-in guests. The room comes off the website as soon as you save."
+      sub="For phone, WhatsApp and walk-in guests."
       steps={{ labels, idx: step }}
       confirm={step < 2 ? 'Continue' : `Create booking · ${formatGhs(total)}`}
       onConfirm={next}
