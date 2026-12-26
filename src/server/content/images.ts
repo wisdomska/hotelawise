@@ -117,7 +117,7 @@ export const IMAGES = {
   summerHutConcept: {
     id: 'coming-soon/summer-hut',
     file: `${SRC}/06-coming-soon/summer-hut.jpg`,
-    alt: 'Concept image: Summer hut, an open-air sundowner lounge',
+    alt: 'Concept image: Summer Hut, an open-air sundowner lounge',
     concept: true,
     replaceBeforeLaunch: 'This concept image shows a pool. Hotel A-Wise has no pool, so replace it before launch.',
   },

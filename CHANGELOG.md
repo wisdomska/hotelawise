@@ -22,7 +22,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Changed
 
 - Rooms: Add a room lists existing rooms, with a "Create a new room instead" link; the Room type dropdown is filled straight away; "Out of order" is now "Not available" (D-74).
-- Titles are in sentence case: Executive plus, Standard plus, Shops' compound, Top floor conference room, Events hall, Summer hut (D-73).
+- Titles are in Title Case across the website and admin, as in "Rooms & Rates" (D-75).
 - Pages load much less third-party code: the bot check loads when a form is first used instead of on every page (2–6 MB per page), and the home page map loads as it scrolls into view (about 2 MB) (D-60).
 - The site's data and "sold out tonight" caches refresh less often, since every change already refreshes them at once, so the database sleeps more (D-60).
 - CI's browser tests run two at a time again and builds reuse their cache (D-60).

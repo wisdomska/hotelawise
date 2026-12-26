@@ -92,7 +92,7 @@ export function Tabs({ list, cur, set, label }: { list: readonly TabDef[]; cur: 
               transition: 'color 150ms',
             }}
           >
-            {name}
+            <span className="aw-title">{name}</span>
             {count !== '' && count !== 0 && (
               <span
                 style={{

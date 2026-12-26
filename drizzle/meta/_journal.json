@@ -92,6 +92,13 @@
       "when": 1798305902588,
       "tag": "0012_sentence_case",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798305962588,
+      "tag": "0013_title_case",
+      "breakpoints": true
     }
   ]
 }

@@ -294,7 +294,7 @@ function Frame(p: Props) {
                       {mini ? (
                         <span className="sr-only">{it.label + (it.badge ? `, ${it.badge} to do` : '')}</span>
                       ) : (
-                        <span>{it.label}</span>
+                        <span className="aw-title">{it.label}</span>
                       )}
                     </span>
                     {!mini && it.badge > 0 && (

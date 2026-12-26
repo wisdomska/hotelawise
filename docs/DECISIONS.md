@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-75 Titles in Title Case (replaces D-73's sentence case)
+
+The owner wants every word of a title capitalised, as in "Rooms & Rates". Headings on the website and in the admin (page, section, table, form and modal titles), the admin's sidebar items, tabs and board lanes are shown in Title Case by one style rule (`text-transform: capitalize` on h1–h3 and `.aw-title`), so names an admin types follow it too without being changed in the database. FAQ questions are sentences and keep their case. Migration 0013 puts back the names 0012 lowered (Standard Plus, Executive Plus, Shops' Compound, Top Floor Conference Room, Events Hall, Summer Hut) where 0012's names are still stored. The styled scrollbar from D-73 stays.
+
 ## D-74 Add a room: existing rooms in the list, a link to create one; "Not available"
 
 Add a room's Room dropdown lists only rooms already in the system (removed ones to bring back, rooms of other types to move here). "Create a new room instead", a link under the fields, swaps it for a number field, and "Pick an existing room instead" swaps back; with no existing rooms to pick, the form starts on a new room. Rooms & rates hands the room types and removed rooms straight to these forms, so the Room type dropdown is filled as soon as the form opens. The room status "Out of order" is shown as "Not available" (stored as `out_of_order`, unchanged); like Maintenance, it takes the room off sale.

@@ -94,7 +94,7 @@ export function ContentScreen({ data }: { data: ContentData }) {
             note="Shown on each room’s page. Prices are set in Rooms & rates, photos in the Photos tab."
             fields={[
               ['rooms.blurb.STD', 'Standard', true],
-              ['rooms.blurb.EXE', 'Executive and Executive plus', true],
+              ['rooms.blurb.EXE', 'Executive and Executive Plus', true],
               ['rooms.blurb.VIP', 'VIP', true],
               ['rooms.blurb.TWN', 'Twin', true],
             ]}
@@ -225,7 +225,7 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
   },
   {
     title: 'Executive room',
-    note: 'Used for both Executive and Executive plus. ' + ROOM_NOTE,
+    note: 'Used for both Executive and Executive Plus. ' + ROOM_NOTE,
     slots: [
       ['room.EXE', 'Main photo'],
       ['room.EXE.1', 'Linen detail'],
@@ -268,8 +268,8 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
     title: 'Venues page',
     note: '',
     slots: [
-      ['venue.0', "Shops' compound"],
-      ['venue.1', 'Top floor conference room'],
+      ['venue.0', "Shops' Compound"],
+      ['venue.1', 'Top Floor Conference Room'],
     ],
   },
   {
@@ -277,7 +277,7 @@ const GROUPS: { title: string; note: string; slots: SlotDef[] }[] = [
     note: 'Concept images for what isn’t open yet. They always carry a “Concept image” label on the site.',
     slots: [
       ['coming.breakfast', 'Breakfast'],
-      ['coming.summer_hut', 'Summer hut'],
+      ['coming.summer_hut', 'Summer Hut'],
     ],
   },
 ];

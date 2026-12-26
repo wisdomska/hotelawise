@@ -681,3 +681,13 @@ html:has(.admin[data-theme='dark']) ::-webkit-scrollbar-thumb:hover {
     scrollbar-color: rgb(245 242 234 / 0.35) transparent;
   }
 }
+
+/* Titles are in Title Case: every word starts with a capital, as in "Rooms & Rates" (D-75).
+   Headings everywhere, plus the admin's sidebar items, tabs and board lanes. Questions in
+   the FAQ are sentences and keep their own case. */
+h1,
+h2,
+h3,
+.aw-title {
+  text-transform: capitalize;
+}

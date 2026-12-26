@@ -4,12 +4,12 @@ import { sql } from 'drizzle-orm';
 import { withTransactionDb } from '@/server/platform/db';
 
 const STATEMENTS: string[] = [
-  "UPDATE \"venues\" SET \"name\" = 'Shops'' compound' WHERE \"name\" = 'Shops'' Compound';",
-  'UPDATE "venues" SET "name" = \'Top floor conference room\' WHERE "name" = \'Top Floor Conference Room\';',
-  'UPDATE "venues" SET "name" = \'Events hall\' WHERE "name" = \'Events Hall\';',
-  'UPDATE "rate_variants" SET "name" = \'Standard plus\' WHERE "name" = \'Standard Plus\';',
-  'UPDATE "rate_variants" SET "name" = \'Executive plus\' WHERE "name" = \'Executive Plus\';',
-  'UPDATE "coming_soon" SET "title" = \'Summer hut\' WHERE "title" = \'Summer Hut\';',
+  "UPDATE \"venues\" SET \"name\" = 'Shops'' Compound' WHERE \"name\" = 'Shops'' compound';",
+  'UPDATE "venues" SET "name" = \'Top Floor Conference Room\' WHERE "name" = \'Top floor conference room\';',
+  'UPDATE "venues" SET "name" = \'Events Hall\' WHERE "name" = \'Events hall\';',
+  'UPDATE "rate_variants" SET "name" = \'Standard Plus\' WHERE "name" = \'Standard plus\';',
+  'UPDATE "rate_variants" SET "name" = \'Executive Plus\' WHERE "name" = \'Executive plus\';',
+  'UPDATE "coming_soon" SET "title" = \'Summer Hut\' WHERE "title" = \'Summer hut\';',
 ];
 
 export async function POST(req: Request) {

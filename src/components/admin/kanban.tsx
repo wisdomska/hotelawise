@@ -51,7 +51,7 @@ export function Kanban({ lanes, minCol = 230, label = 'Board' }: { lanes: Lane[]
                 minWidth: 0,
               }}
             >
-              {lane.title}
+              <span className="aw-title">{lane.title}</span>
             </h2>
             <span style={{ fontFamily: mono, fontSize: 11, color: 'var(--mute)' }}>{lane.cards.length}</span>
           </div>

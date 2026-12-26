@@ -135,7 +135,7 @@ export function defaultSiteData(): SiteData {
     })),
     comingSoon: [
       { key: 'breakfast', title: 'Breakfast', description: 'An all-day West African dining concept.', nowOpen: false },
-      { key: 'summer_hut', title: 'Summer hut', description: 'An open-air sundowner lounge.', nowOpen: false },
+      { key: 'summer_hut', title: 'Summer Hut', description: 'An open-air sundowner lounge.', nowOpen: false },
     ],
     // Seeded switched off (scripts/seed.ts); the hotel turns them on in Rates.
     rateRules: [],

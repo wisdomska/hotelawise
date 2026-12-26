@@ -10,7 +10,7 @@ export function FaqList({ faqs }: { faqs: { q: string; a: string }[] }) {
         const on = open === i;
         return (
           <div key={f.q} style={{ borderBottom: '1px solid rgba(0,0,99,0.14)' }}>
-            <h3 style={{ margin: 0, font: 'inherit' }}>
+            <h3 style={{ margin: 0, font: 'inherit', textTransform: 'none' }}>
               <button
                 type="button"
                 id={`faq-q-${i}`}

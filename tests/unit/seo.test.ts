@@ -21,7 +21,7 @@ describe('search and share metadata', () => {
     const ld = roomJsonLd(data, exe);
     expect(ld.offers.map((o) => [o.name, o.price])).toEqual([
       ['Executive', '200.00'],
-      ['Executive plus', '250.00'],
+      ['Executive Plus', '250.00'],
     ]);
     expect(ld.occupancy.maxValue).toBe(2);
   });
