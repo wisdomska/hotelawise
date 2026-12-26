@@ -9,6 +9,11 @@ updates:
       interval: monthly
     target-branch: main
     open-pull-requests-limit: 3
+    ignore:
+      # 1.20.18 (with @opennextjs/aws 4.2.0) crashes every request carrying a cookie (D-61).
+      # Lift once a release fixes it and scripts/check-worker-cookies.mjs passes on it.
+      - dependency-name: '@opennextjs/cloudflare'
+        versions: ['>1.20.13']
     groups:
       minor-and-patch:
         update-types: [minor, patch]

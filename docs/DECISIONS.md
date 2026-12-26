@@ -417,3 +417,9 @@ Looked at but left alone:
 - **Worker size** is 2,464 KiB of the 3,072 KiB limit. The two near-duplicate Better Auth chunks are Next.js's separate server and action layers, which can't safely be merged.
 - **Server CPU per request** is mostly the cold start of the Next.js runtime.
 - **Admin polling:** the admin's 15-second timers are on-screen clocks and don't touch the server.
+
+## D-61 The Cloudflare adapter is pinned to 1.20.13
+
+The 24 November dependency update took `@opennextjs/cloudflare` from 1.20.13 to 1.20.18, which brings `@opennextjs/aws` 4.2.0. That version reads cookies with `cookie.default.parse`, and the cookie library it bundles (1.1.1) has no default export. Every request that carried any cookie therefore crashed with Cloudflare error 1101 ("Worker threw exception"), on every page of both sites, before the app ran. Requests without cookies, which is all that curl and the test suites sent, worked, so nothing caught it until the admin, where a browser always has cookies, stopped working.
+
+The adapter is pinned to exactly 1.20.13 (with `@opennextjs/aws` 4.1.12), reproduced and verified in the local Worker runtime: crash with 1.20.18, none with 1.20.13. `scripts/check-worker-cookies.mjs` now runs in CI after the Worker build: it starts the built Worker and requests a page with a cookie. Dependabot ignores newer adapter versions until a release fixes this and that check passes on it.
