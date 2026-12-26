@@ -87,6 +87,31 @@ describe('users & permissions', () => {
     const me = await U.myAccount(h.db, boss.id);
     expect(me).toMatchObject({ name: 'Esi A. Asamoah', email: 'esi.new@example.com', roleLabel: 'Super Admin' });
   });
+
+  it('removes people so their email can be invited again', async () => {
+    await expect(U.removeUser(h.db, boss, boss.id)).rejects.toThrow('your own account');
+
+    // Nothing points at them: the account is deleted outright.
+    const a = await U.inviteUser(h.db, boss, { name: 'Ama Owusu', email: 'ama@example.com', role: 'staff', jobTitle: '' });
+    await U.removeUser(h.db, boss, a.id);
+    expect(await h.db.select().from(s.user).where(eq(s.user.id, a.id))).toHaveLength(0);
+    const again = await U.inviteUser(h.db, boss, { name: 'Ama Owusu', email: 'ama@example.com', role: 'staff', jobTitle: '' });
+    expect(again.id).not.toBe(a.id);
+
+    // A past record still points at them: they are signed out, renamed and hidden, and the email is freed.
+    await h.pool.query('create table past_record (by_user text references "user"(id))');
+    await h.pool.query('insert into past_record values ($1)', [again.id]);
+    await U.removeUser(h.db, boss, again.id);
+    const [kept] = await h.db.select().from(s.user).where(eq(s.user.id, again.id));
+    expect(kept).toMatchObject({ name: 'Ama Owusu (removed)', banned: true });
+    expect(kept!.email).toMatch(/@removed\.invalid$/);
+    expect(await h.db.select().from(s.account).where(eq(s.account.userId, again.id))).toHaveLength(0);
+    expect((await U.team(h.db)).some((u) => u.id === again.id)).toBe(false);
+    await U.inviteUser(h.db, boss, { name: 'Ama Owusu', email: 'ama@example.com', role: 'staff', jobTitle: '' });
+
+    const log = await h.db.select().from(s.auditLog).where(eq(s.auditLog.action, 'Removed user'));
+    expect(log).toHaveLength(2);
+  });
 });
 
 describe('audit helpers', () => {

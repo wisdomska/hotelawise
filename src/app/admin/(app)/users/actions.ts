@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { done, fail } from '@/lib/admin/result';
 import { act } from '@/server/admin/act';
-import { inviteUser, JOB_TITLES, resetPassword, setActive, setGrant, updateRole } from '@/server/admin/users';
+import { inviteUser, JOB_TITLES, removeUser, resetPassword, setActive, setGrant, updateRole } from '@/server/admin/users';
 import { GRANTS, type Role } from '@/server/auth/permissions';
 import { env } from '@/server/platform/env';
 
@@ -93,5 +93,12 @@ export async function setGrantAction(userId: string, key: string, enabled: boole
   return act('users.manage', async (tx, who) => {
     const out = await setGrant(tx, who, id.parse(userId), grant, enabled);
     return done('Permission updated.', `${out.name}: ${enabled ? 'on' : 'off'}.`);
+  });
+}
+
+export async function removeUserAction(userId: string) {
+  return act('users.manage', async (tx, who) => {
+    const out = await removeUser(tx, who, id.parse(userId));
+    return done(`${out.name} removed.`, `${out.email} can be invited again.`);
   });
 }

@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- Admin: Users & permissions can remove a person, so their email can be invited again; past records keep their name (D-62).
+
 ### Changed
 
 - Pages load much less third-party code: the bot check loads when a form is first used instead of on every page (2–6 MB per page), and the home page map loads as it scrolls into view (about 2 MB) (D-60).

@@ -46,6 +46,7 @@ export async function team(db: AnyDb): Promise<TeamMember[]> {
       select u.id, u.name, u.email, u.role, u.job_title, u.two_factor_enabled, u.banned, u.must_change_password,
              to_json((select max(l.created_at) from login_events l where l.email = u.email and l.success))#>>'{}' as last
         from "user" u
+       where u.email not like ${'%' + REMOVED_DOMAIN}
        order by (u.role = 'super_admin') desc, u.banned, lower(u.name)`),
   );
   return rows.map((u) => ({
@@ -228,6 +229,56 @@ export async function setActive(db: AnyDb, by: Who, id: string, active: boolean)
     after: { status: active ? 'Active' : 'Deactivated' },
   });
   return { name: u.name };
+}
+
+/** Removed accounts that still appear in past records keep a placeholder address on this domain. */
+export const REMOVED_DOMAIN = '@removed.invalid';
+
+/**
+ * Removes someone so their email can be invited again. With no history the account is deleted;
+ * if bookings, payments, approvals or other records point at them, it is closed instead: signed
+ * out, sign-in removed, renamed "(removed)" and given a placeholder address, so those records and
+ * the audit log keep saying who did what (D-62).
+ */
+export async function removeUser(db: AnyDb, by: Who, id: string) {
+  const u = await member(db, id);
+  if (u.id === by.id) throw new AdminError('You can’t remove your own account.');
+  if (u.role === 'super_admin' && !u.banned && (await activeSupers(db, u.id)) === 0)
+    throw new AdminError('There must always be at least one Super Admin.');
+  let deleted = true;
+  try {
+    // A savepoint: if a record still points at them, only this delete is undone.
+    await db.transaction(async (sp) => {
+      await sp.delete(s.user).where(eq(s.user.id, id));
+    });
+  } catch (e) {
+    const code = (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
+    if (code !== '23503') throw e;
+    deleted = false;
+    await db.delete(s.session).where(eq(s.session.userId, id));
+    await db.delete(s.account).where(eq(s.account.userId, id));
+    await db.delete(s.userPermissions).where(eq(s.userPermissions.userId, id));
+    await db
+      .update(s.user)
+      .set({
+        name: `${u.name} (removed)`,
+        email: `removed-${id}${REMOVED_DOMAIN}`,
+        banned: true,
+        banReason: `Removed by ${by.name}`,
+        twoFactorEnabled: false,
+      })
+      .where(eq(s.user.id, id));
+  }
+  await audit(db, {
+    actor: by,
+    action: 'Removed user',
+    entity: 'user',
+    entityId: id,
+    target: u.email,
+    before: { role: roleLabel(u.role, u.jobTitle) },
+    after: { status: deleted ? 'Deleted' : 'Removed (kept for past records)' },
+  });
+  return { name: u.name, email: u.email };
 }
 
 /** Sets a one-time password the person must change at their next sign-in, and signs them out everywhere. */

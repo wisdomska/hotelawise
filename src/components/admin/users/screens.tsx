@@ -3,7 +3,14 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { changeEmailAction, changeNameAction, changePasswordAction } from '@/app/admin/(app)/account/actions';
-import { changeRoleAction, inviteAction, resetPasswordAction, setActiveAction, setGrantAction } from '@/app/admin/(app)/users/actions';
+import {
+  changeRoleAction,
+  inviteAction,
+  removeUserAction,
+  resetPasswordAction,
+  setActiveAction,
+  setGrantAction,
+} from '@/app/admin/(app)/users/actions';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Icon } from '@/components/ui/icon';
 import { Select } from '@/components/ui/select';
@@ -249,6 +256,22 @@ export function UsersScreen({ meId, team, perms, signIns }: { meId: string; team
                 sub="They’re signed out everywhere straight away."
                 confirm="Deactivate"
                 run={() => setActiveAction(u.id, false)}
+              />,
+            ),
+        });
+      if (!(u.isSuper && u.status !== 'Deactivated' && supers <= 1))
+        acts.push({
+          label: `Remove ${u.name}`,
+          icon: 'trash',
+          iconOnly: true,
+          kind: 'danger',
+          on: () =>
+            openModal(
+              <ConfirmModal
+                title={`Remove ${u.name}?`}
+                sub={`They’re signed out and lose access, and ${u.email} can be invited again. Their past bookings, payments and audit entries keep their name.`}
+                confirm="Remove"
+                run={() => removeUserAction(u.id)}
               />,
             ),
         });
