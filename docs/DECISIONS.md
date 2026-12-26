@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-93 Extras from a file
+
+Extras › Upload from file takes a CSV or Excel (.xlsx) sheet with one item per row: Item, Type, Price (GHS), Stock and Running low at, where only Item is required and the header can sit under a title row. The browser reads the file (an .xlsx is unzipped with the built-in DecompressionStream, so no spreadsheet library is added) and shows what's new and what updates an item of the same name before anything is saved; old .xls files are refused with a note to save as .xlsx or CSV. For items already listed, the Stock column is either added as a delivery or replaces the count, and blank cells keep what's there. New items without a type are Drinks. The server re-checks every row, saves in one transaction, logs each stock change as a move and writes one audit entry. Needs the extras.edit permission.
+
 ## D-92 Create and check in, then take payment; newest bookings first
 
 "Create and check in" no longer needs a payment method on the form. With "Not paid yet" the booking is created and a "Take payment to check in" window opens; confirming the payment checks the guest in in the same save. If the amount doesn't clear the bill, the payment is kept and the guest stays unchecked-in with what's still due, so D-87 holds. Choosing Cash, Mobile Money or POS on the form still pays and checks in at once. The bookings list is sorted by when each booking was made, newest first.

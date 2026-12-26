@@ -1,8 +1,16 @@
 'use client';
 // Extras (D-88): the hotel's own stock of drinks, water and toiletries sold to staying
 // guests. Items with price and stock, deliveries, count corrections, and the latest moves.
-import { useState } from 'react';
-import { changeStockAction, retireExtraAction, saveExtraAction } from '@/app/admin/(app)/extras/actions';
+import { useRef, useState } from 'react';
+import {
+  changeStockAction,
+  importExtrasAction,
+  previewImportAction,
+  retireExtraAction,
+  saveExtraAction,
+} from '@/app/admin/(app)/extras/actions';
+import { mapExtrasRows, TEMPLATE_CSV, type Mapped } from '@/lib/extras-import';
+import { readSheetFile } from '@/lib/sheet';
 import { formatGhs } from '@/lib/money';
 import type { ExtraMove, ExtraRow } from '@/server/admin/extras';
 import { useAdmin } from '../context';
@@ -25,7 +33,10 @@ export function ExtrasView({ items, moves }: { items: ExtraRow[]; moves: ExtraMo
   const short = items.filter(low);
   const value = items.reduce((t, i) => t + i.stock * i.price, 0);
   const actions: Action[] = canEdit
-    ? [{ label: 'Add item', icon: 'plus', kind: 'primary', on: () => openModal(<ExtraModal item={null} />) }]
+    ? [
+        { label: 'Upload from file', icon: 'upload', on: () => openModal(<ImportModal />) },
+        { label: 'Add item', icon: 'plus', kind: 'primary', on: () => openModal(<ExtraModal item={null} />) },
+      ]
     : [];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -194,6 +205,176 @@ function StockModal({ item, mode }: { item: ExtraRow; mode: 'restock' | 'count' 
         />
       </FieldGrid>
       <Note>{restock ? 'Logged under your name.' : 'Logged under your name with the reason, and shows in the audit log.'}</Note>
+    </ModalFrame>
+  );
+}
+
+type PlanRow = Awaited<ReturnType<typeof previewImportAction>> extends (infer R)[] | null ? R : never;
+
+/** Upload a CSV or Excel sheet of items: preview what's new and what changes, then save it all (D-93). */
+function ImportModal() {
+  const { run, busy } = useAction();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState('');
+  const [err, setErr] = useState('');
+  const [mapped, setMapped] = useState<Mapped | null>(null);
+  const [plan, setPlan] = useState<PlanRow[] | null>(null);
+  const [mode, setMode] = useState<'add' | 'set'>('add');
+  const [reading, setReading] = useState(false);
+  const pick = async (f?: File) => {
+    if (!f) return;
+    setFile(f.name);
+    setErr('');
+    setPlan(null);
+    setMapped(null);
+    setReading(true);
+    try {
+      const m = mapExtrasRows(await readSheetFile(f));
+      setMapped(m);
+      if (m.error) setErr(m.error);
+      else if (m.items.length) {
+        const p = await previewImportAction(m.items);
+        if (!p) setErr('You can’t add or change items.');
+        else setPlan(p);
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'That file couldn’t be read.');
+    } finally {
+      setReading(false);
+    }
+  };
+  const template = () => {
+    const url = URL.createObjectURL(new Blob([TEMPLATE_CSV], { type: 'text/csv' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'extras-template.csv' });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const fresh = plan?.filter((p) => !p.id).length ?? 0;
+  const known = (plan?.length ?? 0) - fresh;
+  const cell = { padding: '6px 8px', borderBottom: '1px solid var(--line)', fontSize: 12.5, textAlign: 'left' as const };
+  const stockText = (p: PlanRow) => {
+    if (p.stock == null) return p.current ? `${p.current.stock} (no change)` : '0';
+    if (!p.current) return String(p.stock);
+    return mode === 'add' ? `${p.current.stock} + ${p.stock} = ${p.current.stock + p.stock}` : `${p.current.stock} → ${p.stock}`;
+  };
+  return (
+    <ModalFrame
+      title="Upload items from a file"
+      sub="A CSV or Excel (.xlsx) sheet with one item per row."
+      confirm={plan?.length ? `Import ${plan.length} item${plan.length > 1 ? 's' : ''}` : 'Import'}
+      busy={busy || reading}
+      onConfirm={() => {
+        if (!plan?.length) return setErr(file ? err || 'No items to import.' : 'Choose a file first.');
+        void run(() => importExtrasAction({ items: mapped!.items, stockMode: mode }));
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => input.current?.click()}
+            style={{
+              height: 36,
+              padding: '0 14px',
+              borderRadius: 8,
+              border: '1px solid var(--line2)',
+              background: 'transparent',
+              color: 'var(--ink)',
+            }}
+          >
+            {file ? 'Choose another file' : 'Choose file'}
+          </button>
+          <span style={{ fontSize: 12.5, color: 'var(--mute)' }}>{reading ? 'Reading…' : file || 'No file chosen'}</span>
+          <input
+            ref={input}
+            type="file"
+            hidden
+            aria-label="Items file"
+            accept=".csv,.txt,.xlsx"
+            onChange={(e) => void pick(e.target.files?.[0])}
+          />
+        </div>
+        <Note>
+          Columns: Item, Type (Drinks, Toiletries or Other), Price (GHS), Stock, Running low at. Only Item is required; blank cells keep
+          what’s there.{' '}
+          <button
+            type="button"
+            onClick={template}
+            style={{
+              border: 0,
+              background: 'none',
+              padding: 0,
+              color: 'var(--ink)',
+              textDecoration: 'underline',
+              cursor: 'pointer',
+              font: 'inherit',
+            }}
+          >
+            Download a template
+          </button>
+        </Note>
+        {err && (
+          <span role="alert" style={{ color: 'var(--red)', fontSize: 12.5 }}>
+            {err}
+          </span>
+        )}
+        {!!plan?.length && (
+          <>
+            <FieldGrid>
+              <SelectField
+                label="Stock for items already listed"
+                value={mode}
+                onChange={(v) => setMode(v as 'add' | 'set')}
+                options={[
+                  { value: 'add', label: 'Add it as a delivery' },
+                  { value: 'set', label: 'Replace with this count' },
+                ]}
+              />
+            </FieldGrid>
+            <span style={{ fontSize: 12.5 }}>
+              {fresh} new · {known} already listed{mapped?.problems.length ? ` · ${mapped.problems.length} skipped` : ''}
+            </span>
+            <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 8 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    {['', 'Item', 'Type', 'Price', 'Stock'].map((h) => (
+                      <th key={h} style={{ ...cell, color: 'var(--mute)', fontWeight: 500 }}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.map((p) => (
+                    <tr key={p.line}>
+                      <td style={{ ...cell, color: p.id ? 'var(--mute)' : 'var(--green)' }}>{p.id ? 'Update' : 'New'}</td>
+                      <td style={cell}>{p.name}</td>
+                      <td style={cell}>{p.category ?? (p.id ? '—' : 'Drinks')}</td>
+                      <td style={cell}>
+                        {p.price != null ? formatGhs(p.price) : p.current ? `${formatGhs(p.current.price)} (no change)` : formatGhs(0)}
+                      </td>
+                      <td style={cell}>{stockText(p)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {!!mapped?.problems.length && (
+          <div style={{ fontSize: 12.5, color: 'var(--red)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span>Skipped:</span>
+            {mapped.problems.slice(0, 8).map((p) => (
+              <span key={p.line}>
+                Line {p.line}: {p.message}
+              </span>
+            ))}
+            {mapped.problems.length > 8 && <span>and {mapped.problems.length - 8} more.</span>}
+          </div>
+        )}
+      </div>
     </ModalFrame>
   );
 }

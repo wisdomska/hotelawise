@@ -312,3 +312,21 @@ describe('staff types (D-90)', () => {
     await expect(saveStaffTypes(h.db, desk, { types: ['Super Admin'], renames: {} })).rejects.toThrow();
   });
 });
+
+describe('Extras from a file (D-93)', () => {
+  it('adds new names, updates known ones, and adds or sets their stock', async () => {
+    const { saveExtra, importExtras, listExtras } = await import('@/server/admin/extras');
+    await saveExtra(h.db, desk, { name: 'Club beer', category: 'Drinks', price: 1200, lowAt: 3, stock: 10 });
+    const items = [
+      { line: 2, name: 'club beer', category: null, price: 1300, stock: 5, lowAt: null },
+      { line: 3, name: 'Malta Guinness', category: 'Drinks' as const, price: 900, stock: 24, lowAt: 6 },
+    ];
+    expect(await importExtras(h.db, desk, { items, stockMode: 'add' })).toEqual({ added: 1, updated: 1 });
+    let list = await listExtras(h.db, '2027-07-01');
+    expect(list.find((i) => i.name === 'Club beer')).toMatchObject({ price: 1300, stock: 15, lowAt: 3 });
+    expect(list.find((i) => i.name === 'Malta Guinness')).toMatchObject({ price: 900, stock: 24, lowAt: 6 });
+    await importExtras(h.db, desk, { items: [{ ...items[0]!, stock: 4, price: null }], stockMode: 'set' });
+    list = await listExtras(h.db, '2027-07-01');
+    expect(list.find((i) => i.name === 'Club beer')).toMatchObject({ price: 1300, stock: 4 });
+  });
+});

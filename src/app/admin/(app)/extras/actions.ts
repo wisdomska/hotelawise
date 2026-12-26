@@ -3,7 +3,8 @@
 import { z } from 'zod';
 import { done } from '@/lib/admin/result';
 import { act, read } from '@/server/admin/act';
-import { changeStock, EXTRA_CATEGORIES, extrasForSale, retireExtra, saveExtra } from '@/server/admin/extras';
+import { IMPORT_CATEGORIES, IMPORT_MAX_ROWS } from '@/lib/extras-import';
+import { changeStock, EXTRA_CATEGORIES, extrasForSale, importExtras, planImport, retireExtra, saveExtra } from '@/server/admin/extras';
 
 const cedis = (v: string) => Math.round(Number(String(v).replace(/[^0-9.]/g, '')) * 100);
 
@@ -55,4 +56,34 @@ export async function retireExtraAction(id: string) {
 /** The item list on Record a payment. */
 export async function loadExtrasForSale() {
   return read('bookings.payment.desk', (d) => extrasForSale(d));
+}
+
+const n = (max: number) => z.number().int().min(0).max(max).nullable();
+const importSchema = z
+  .array(
+    z.object({
+      line: z.number().int().min(1),
+      name: z.string().trim().min(2).max(60),
+      category: z.enum(IMPORT_CATEGORIES).nullable(),
+      price: n(100_000_000),
+      stock: n(100_000),
+      lowAt: n(100_000),
+    }),
+  )
+  .min(1)
+  .max(IMPORT_MAX_ROWS);
+
+/** What an upload would add and update, for the preview (D-93). */
+export async function previewImportAction(raw: unknown) {
+  const items = importSchema.parse(raw);
+  return read('extras.edit', (d) => planImport(d, items));
+}
+
+export async function importExtrasAction(raw: { items: unknown; stockMode: string }) {
+  const items = importSchema.parse(raw.items);
+  const stockMode = z.enum(['add', 'set']).parse(raw.stockMode);
+  return act('extras.edit', async (tx, who) => {
+    const r = await importExtras(tx, who, { items, stockMode });
+    return done('Items imported.', `${r.added} added · ${r.updated} updated.`);
+  });
 }
