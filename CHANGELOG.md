@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Desk New booking: “Create and check in” saves a walk-in and checks them in with one click (D-82).
+- Desk payments are Cash, Mobile Money or POS; POS asks for the slip reference (D-84).
+- PDF receipts and invoices show “Hotel A-Wise” in the site’s wordmark font (D-83).
+- Cached pages refresh every 6 hours instead of every 5 minutes, keeping Workers KV writes within the free plan (D-85).
 - Extra guests: rooms other than Standard take up to 2 more guests (Twin above 4) at GHS 50 per person per night, added automatically; Standard stays at 2 (D-81).
 - Bookings record the exact check-in and check-out times, shown in the booking details and the export (D-80).
 - The site is live at hotelawise.com; www and the old workers.dev address redirect there (D-79).

@@ -10,7 +10,7 @@ import {
   refundBookingAction,
   type undoCheckInAction,
 } from '@/app/admin/(app)/bookings/actions';
-import { DESK_METHODS, METHOD } from '@/lib/admin/labels';
+import { DESK_METHODS, METHOD, txnField } from '@/lib/admin/labels';
 import { formatDayMonth, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { useAdmin } from '../context';
@@ -71,7 +71,9 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
   const unpaid = f.pay === 'none';
   const canTakeMoney = can('bookings.payment.desk');
   const labels = ['Guest', 'Stay', 'Payment'];
-  const next = async () => {
+  // Walk-ins arriving today can be checked in with the same click (D-82).
+  const canCheckIn = can('bookings.checkin') && !!opts?.today && f.checkIn === opts.today;
+  const next = async (checkInNow = false) => {
     const err: Record<string, string> = {};
     if (step === 0) {
       if (f.guest.trim().length < 2) err.guest = 'Enter the guest’s name.';
@@ -100,6 +102,7 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
         source: f.source,
         pay: unpaid ? 'none' : (f.pay as (typeof DESK_METHODS)[number]),
         txn: f.txn,
+        checkInNow,
       }),
     );
     if (r.ok && r.data) openDrawer({ kind: 'booking', ref: (r.data as { ref: string }).ref });
@@ -113,7 +116,8 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
       sub="For phone, WhatsApp and walk-in guests."
       steps={{ labels, idx: step, go: setStep }}
       confirm={step < 2 ? 'Continue' : `Create booking · ${formatGhs(total)}`}
-      onConfirm={next}
+      onConfirm={() => next()}
+      extra={step === 2 && canCheckIn ? { label: 'Create and check in', on: () => next(true) } : undefined}
       busy={busy}
       secondary={step > 0 ? { label: 'Back', on: () => setStep(step - 1) } : { label: 'Cancel', on: closeModal }}
     >
@@ -146,7 +150,7 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
             label="Guests"
             value={f.guests}
             onChange={set('guests')}
-            options={['1', '2', '3', '4']}
+            options={Array.from({ length: Math.max(v?.sleeps ?? 4, 1) }, (_, k) => String(k + 1))}
             hint={v ? `Sleeps up to ${v.sleeps}` : undefined}
             err={errors.guests}
           />
@@ -183,16 +187,7 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
               onChange={set('pay')}
               options={[...(canTakeMoney ? METHOD_OPTS : []), { value: 'none', label: 'Not paid yet' }]}
             />
-            {!unpaid && f.pay !== 'cash' && (
-              <TextField
-                label="Transaction ID"
-                value={f.txn}
-                onChange={set('txn')}
-                placeholder="e.g. 8291034475"
-                hint="From the MoMo message or card slip"
-                err={errors.txn}
-              />
-            )}
+            {!unpaid && f.pay !== 'cash' && <TextField {...txnField(f.pay)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
           </FieldGrid>
           <Lines
             lines={[
@@ -230,16 +225,7 @@ export function PaymentModal({ b }: { b: { ref: string; guest: string; total: nu
       <FieldGrid>
         <TextField label="Amount (GHS)" value={f.amount} onChange={set('amount')} numeric placeholder="e.g. 300" err={errors.amount} />
         <SelectField label="Method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
-        {f.method !== 'cash' && (
-          <TextField
-            label="Transaction ID"
-            value={f.txn}
-            onChange={set('txn')}
-            placeholder="e.g. 8291034475"
-            hint="From the MoMo message or card slip"
-            err={errors.txn}
-          />
-        )}
+        {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
         <PasswordField value={f.pw} onChange={set('pw')} err={errors.pw} />
       </FieldGrid>
       <Note>It shows in the daily cash-up under your name.</Note>

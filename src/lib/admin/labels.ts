@@ -22,13 +22,23 @@ export const METHOD = {
   mtn: 'MTN MoMo',
   telecel: 'Telecel Cash',
   airteltigo: 'AirtelTigo Money',
-  pos: 'Card (POS)',
+  pos: 'POS',
+  momo: 'Mobile Money',
   card: 'Card',
 } as const;
 export type Method = keyof typeof METHOD;
 
-/** What the desk can take: the prototype's PAY_METHODS. Online card is Paystack only. */
-export const DESK_METHODS: Method[] = ['cash', 'mtn', 'telecel', 'airteltigo', 'pos'];
+/**
+ * What the desk can take: cash, Mobile Money (any network) and the POS machine (D-84).
+ * The per-network names stay for online Paystack payments and older records.
+ */
+export const DESK_METHODS: Method[] = ['cash', 'momo', 'pos'];
+
+/** The reference field for a desk payment: the MoMo transaction ID or the POS slip number. */
+export function txnField(m: string): { label: string; hint: string; placeholder: string } {
+  if (m === 'pos') return { label: 'POS slip reference', hint: 'The reference or RRN printed on the POS slip', placeholder: 'e.g. 004512' };
+  return { label: 'Transaction ID', hint: 'From the Mobile Money confirmation message', placeholder: 'e.g. 8291034475' };
+}
 
 export const RENTAL_STATUS = {
   pending_payment: 'Pending payment',

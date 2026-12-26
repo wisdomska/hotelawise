@@ -53,7 +53,8 @@ export async function act(
       revalidatePath('/admin', 'layout');
       // Expire, not "stale while revalidate": the next visitor gets the change, not the old page.
       if (opts.site) revalidateTag(SITE_TAG, { expire: 0 });
-      availabilityChanged();
+      // Only changes that can free or fill a room re-render the room pages (KV writes, D-85).
+      if (capability.startsWith('bookings.') || capability.startsWith('rooms.')) availabilityChanged();
     }
     return r;
   } catch (e) {

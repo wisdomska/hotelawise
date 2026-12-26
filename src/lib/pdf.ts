@@ -5,7 +5,8 @@
 export const A4 = { w: 595.28, h: 841.89 } as const;
 
 type Rgb = readonly [number, number, number];
-export type TextOpts = { size?: number; bold?: boolean; color?: string; align?: 'left' | 'right' | 'center' };
+/** `wordmark`: the "Hotel A-Wise" name in Arial Rounded MT Bold, as on the site (D-67, D-83). */
+export type TextOpts = { size?: number; bold?: boolean; wordmark?: boolean; color?: string; align?: 'left' | 'right' | 'center' };
 
 // Helvetica and Helvetica-Bold advance widths (1/1000 em) for ASCII 32–126, from the Adobe AFM files.
 // prettier-ignore
@@ -124,12 +125,12 @@ export class PdfPage {
 
   text(x: number, y: number, s: string, o: TextOpts = {}) {
     const size = o.size ?? 10;
-    const bold = !!o.bold;
+    const bold = !!o.bold || !!o.wordmark;
     const w = toWinAnsi(s);
     const width = textWidth(s, size, bold);
     const left = o.align === 'right' ? x - width : o.align === 'center' ? x - width / 2 : x;
     this.ops.push(
-      `BT /${bold ? 'F2' : 'F1'} ${num(size)} Tf ${col(rgb(o.color ?? '#000000'))} rg ${num(left)} ${num(A4.h - y)} Td ${pdfString(w)} Tj ET`,
+      `BT /${o.wordmark ? 'F3' : bold ? 'F2' : 'F1'} ${num(size)} Tf ${col(rgb(o.color ?? '#000000'))} rg ${num(left)} ${num(A4.h - y)} Td ${pdfString(w)} Tj ET`,
     );
     return width;
   }
@@ -168,12 +169,20 @@ export class PdfDoc {
     objs[2] = `<< /Type /Pages /Kids [${pageIds.map((n) => `${n} 0 R`).join(' ')}] /Count ${this.pages.length} >>`;
     objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
     objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    // The wordmark face is named, not embedded (its licence doesn't allow that): readers that
+    // have Arial Rounded MT Bold use it, the rest fall back to a bold sans. Helvetica-Bold
+    // widths keep the spacing right either way.
+    const wm = 6 + this.pages.length * 2;
+    objs[wm] =
+      `<< /Type /Font /Subtype /TrueType /BaseFont /ArialRoundedMTBold /FirstChar 32 /LastChar 126 /Widths [${HELV_B.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${wm + 1} 0 R >>`;
+    objs[wm + 1] =
+      '<< /Type /FontDescriptor /FontName /ArialRoundedMTBold /Flags 32 /FontBBox [-205 -250 1292 960] /ItalicAngle 0 /Ascent 946 /Descent -211 /CapHeight 716 /StemV 136 >>';
     const d = created.toISOString().replace(/[-:T]/g, '').slice(0, 14);
     objs[5] = `<< /Producer (Hotel A-Wise) /CreationDate (D:${d}Z)${this.info.title ? ` /Title ${pdfString(toWinAnsi(this.info.title))}` : ''}${this.info.author ? ` /Author ${pdfString(toWinAnsi(this.info.author))}` : ''} >>`;
     this.pages.forEach((p, i) => {
       const content = p.ops.join('\n');
       objs[pageIds[i]!] =
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageIds[i]! + 1} 0 R >>`;
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 ${wm} 0 R >> >> /Contents ${pageIds[i]! + 1} 0 R >>`;
       objs[pageIds[i]! + 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
     });
     let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';

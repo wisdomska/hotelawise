@@ -178,3 +178,56 @@ describe('desk check-in and check-out times (D-80)', () => {
     expect(done).toMatchObject({ checkedInAt: inAt.toISOString(), checkedOutAt: outAt.toISOString() });
   });
 });
+
+describe('desk booking with check-in in one save (D-82)', () => {
+  it('creates and checks in together, or does neither', async () => {
+    const at = new Date('2027-05-14T09:30:00Z');
+    const ref = await h.db.transaction(async (tx) => {
+      const { ref } = await createDeskBooking(
+        tx,
+        desk,
+        {
+          guest: { name: 'Ama Owusu', phoneE164: '+233244123457', email: null },
+          variant: 'STD',
+          checkIn: '2027-05-14',
+          nights: 1,
+          guests: 1,
+          room: '101',
+          source: 'walk_in',
+          pay: null,
+          refSecret: SECRET,
+        },
+        at,
+      );
+      await checkInBooking(tx, desk, ref, at);
+      return ref;
+    });
+    expect(await bookingDetail(h.db, ref)).toMatchObject({ status: 'checked_in', checkedInAt: at.toISOString() });
+
+    // A walk-in for tomorrow can't be checked in today, so nothing is saved.
+    let failedRef = '';
+    await expect(
+      h.db.transaction(async (tx) => {
+        const { ref } = await createDeskBooking(
+          tx,
+          desk,
+          {
+            guest: { name: 'Kofi Mensah', phoneE164: '+233244123458', email: null },
+            variant: 'STD',
+            checkIn: '2027-05-15',
+            nights: 1,
+            guests: 1,
+            room: '102',
+            source: 'walk_in',
+            pay: null,
+            refSecret: SECRET,
+          },
+          at,
+        );
+        failedRef = ref;
+        await checkInBooking(tx, desk, ref, at);
+      }),
+    ).rejects.toThrow('arrival day');
+    expect(await bookingDetail(h.db, failedRef)).toBeNull();
+  });
+});

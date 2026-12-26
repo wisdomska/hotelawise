@@ -616,7 +616,7 @@ export const enquiries = pgTable('enquiries', {
 
 /* ───────────── Payments & refunds ───────────── */
 
-export const paymentMethodEnum = pgEnum('payment_method', ['mtn', 'telecel', 'airteltigo', 'card', 'cash', 'pos']);
+export const paymentMethodEnum = pgEnum('payment_method', ['mtn', 'telecel', 'airteltigo', 'card', 'cash', 'pos', 'momo']);
 
 export const payments = pgTable(
   'payments',

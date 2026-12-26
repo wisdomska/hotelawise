@@ -440,6 +440,22 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-85 Fewer Workers KV writes
+
+Cloudflare blocked Workers KV writes on 26 December after the free 1,000 a day ran out (1,182 that day). Each time a cached page refreshes, the Worker writes it to KV. The home, rooms, gallery, contact and policies pages refreshed every 5 minutes, and every admin action expired the "free tonight" badges, so the room pages re-rendered after content and settings edits too. Now the pages and the badge data refresh every 6 hours. Only booking and room actions expire the badges, and content edits still purge by tag at once. A hold that lapses without being released can show a type as sold out for up to 6 hours. The booking page always checks live (D-60).
+
+## D-84 Desk payments: Cash, Mobile Money or POS
+
+The desk takes three methods: Cash, Mobile Money (any network) and POS. Mobile Money asks for the transaction ID from the confirmation message. POS asks for the reference on the POS slip. The per-network names (MTN MoMo, Telecel Cash, AirtelTigo Money) stay for online Paystack payments and older records. Migration 0019 adds the `momo` method. Online payments are verified with Paystack (signed webhook plus a server-side transaction check). Desk payments are checked by daily reconciliation of the payments report against the MoMo merchant statement, the POS settlement and the cash drawer.
+
+## D-83 The receipt wordmark
+
+"Hotel A-Wise" at the top of PDF receipts and invoices is set in Arial Rounded MT Bold, like the site's wordmark (D-67). The font is named in the PDF but not embedded, because its licence doesn't allow that. Readers that have the font use it, and the rest show a bold sans with the same spacing.
+
+## D-82 Create and check in, in one click
+
+The desk's New booking form has a "Create and check in" button next to "Create booking" when the arrival is today and the user may check guests in. It saves the booking and checks the guest in together: if the check-in is refused, the booking isn't saved either. The Guests list goes up to the room type's own limit.
+
 ## D-81 Guest limits that let the extra-guest fee apply
 
 The GHS 50 a night extra-guest fee (D-65) only applies above the guests a room's price covers, but every room's most guests equalled that number, so it never applied. Standard (GHS 150) stays strictly 2 guests. Twin (the double room) covers 4 and takes up to 6. Every other room, Standard Plus and new types included, covers 2 and takes up to 4. Each extra guest is added automatically at checkout, on the room page and at the desk. Migration 0018 sets these where the old limits are still stored; both numbers stay editable per room type in Rooms & rates.

@@ -17,7 +17,9 @@ import { contactFrom } from '@/server/content/contact';
 import { hotelJsonLd, shareImage } from '@/server/content/seo';
 import { getSiteData, type SiteVenue } from '@/server/content/site-data';
 
-export const revalidate = 300;
+// Admin edits purge by tag at once; the timer only refreshes the "free tonight" badges.
+// Six hours keeps Workers KV writes well under the free 1,000 a day (D-85).
+export const revalidate = 21_600;
 
 const h2: React.CSSProperties = {
   margin: 0,

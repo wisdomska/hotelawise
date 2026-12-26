@@ -18,7 +18,7 @@ import {
   saveOrderNote,
   sendQuoteAction,
 } from '@/app/admin/(app)/rentals/actions';
-import { DESK_METHODS, ENQUIRY_STAGE, METHOD, RENTAL_STATUS, type EnquiryStage, type RentalStatus } from '@/lib/admin/labels';
+import { DESK_METHODS, ENQUIRY_STAGE, METHOD, RENTAL_STATUS, txnField, type EnquiryStage, type RentalStatus } from '@/lib/admin/labels';
 import { addDays, formatDayMonth } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { formatPhoneLocal, telHref, whatsappHref } from '@/lib/phone';
@@ -152,16 +152,7 @@ function OrderPaymentModal({ o }: { o: OrderLike }) {
     >
       <FieldGrid>
         <SelectField label="Payment method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
-        {f.method !== 'cash' && (
-          <TextField
-            label="Transaction ID"
-            value={f.txn}
-            onChange={set('txn')}
-            placeholder="e.g. 8291034475"
-            hint="From the MoMo message or card slip"
-            err={errors.txn}
-          />
-        )}
+        {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
         <PasswordField value={f.pw} onChange={set('pw')} err={errors.pw} wide />
       </FieldGrid>
       <Lines lines={[{ k: 'AMOUNT DUE', v: formatGhs(due), weight: 600 }]} />

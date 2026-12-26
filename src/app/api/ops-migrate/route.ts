@@ -3,12 +3,7 @@
 import { sql } from 'drizzle-orm';
 import { withTransactionDb } from '@/server/platform/db';
 
-const STATEMENTS: string[] = [
-  'UPDATE "room_types" SET "sleeps" = 2, "included_guests" = 2 WHERE "code" = \'STD\';',
-  'UPDATE "room_types" SET "sleeps" = 6, "included_guests" = 4 WHERE "code" = \'TWN\' AND "sleeps" <= 4;',
-  'UPDATE "room_types" SET "sleeps" = 4, "included_guests" = 2 WHERE "code" NOT IN (\'STD\', \'TWN\') AND "sleeps" <= 2;',
-  'UPDATE "rate_variants" SET "sleeps" = 4, "included_guests" = 2 WHERE "sleeps" IS NOT NULL AND "sleeps" <= 2 AND "code" <> \'STD\';',
-];
+const STATEMENTS: string[] = ['ALTER TYPE "payment_method" ADD VALUE IF NOT EXISTS \'momo\';'];
 
 export async function POST(req: Request) {
   const want = process.env.OPS_MIGRATE_TOKEN;

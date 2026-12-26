@@ -204,7 +204,7 @@ export function renderInvoice(d: InvoiceData, data: SiteData, issued: IsoDate = 
 
   const header = (p: PdfPage, first: boolean) => {
     p.rect(0, 0, A4.w, 6, { fill: NAVY });
-    p.text(M, 58, 'Hotel A-Wise', { size: 22, bold: true, color: NAVY });
+    p.text(M, 58, 'Hotel A-Wise', { size: 22, wordmark: true, color: NAVY });
     p.text(M, 76, ct.address, { size: 9, color: MUTE });
     const phones = [ct.phone, ct.phone2].filter(Boolean).join(' · ');
     p.text(M, 89, `${phones}${phones ? ' · ' : ''}${ct.email}`, { size: 9, color: MUTE });

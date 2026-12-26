@@ -6,7 +6,9 @@ import { JsonLd } from '@/components/site/json-ld';
 import { contactFrom } from '@/server/content/contact';
 import { getSiteData } from '@/server/content/site-data';
 
-export const revalidate = 300;
+// Admin edits purge by tag at once; the timer only refreshes the "free tonight" badges.
+// Six hours keeps Workers KV writes well under the free 1,000 a day (D-85).
+export const revalidate = 21_600;
 
 export const metadata: Metadata = {
   title: 'Contact',

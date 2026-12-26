@@ -9,7 +9,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/gallery' },
 };
 
-export const revalidate = 300;
+// Admin edits purge by tag at once; the timer only refreshes the "free tonight" badges.
+// Six hours keeps Workers KV writes well under the free 1,000 a day (D-85).
+export const revalidate = 21_600;
 
 export default async function GalleryPage() {
   const data = await getSiteData();

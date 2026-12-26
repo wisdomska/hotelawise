@@ -8,6 +8,7 @@ import { isIsoDate, todayInAccra } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { parseGhanaPhone } from '@/lib/phone';
 import { act, AdminError, read } from '@/server/admin/act';
+import { requirePermission } from '@/server/auth/session';
 import {
   addRoomService,
   bookingDetail,
@@ -78,6 +79,8 @@ const deskSchema = z.object({
   source: z.enum(['walk_in', 'phone', 'whatsapp']),
   pay: z.union([method, z.literal('none')]),
   txn: z.string().max(60),
+  /** Walk-ins: check the guest in as part of the same save (DECISIONS D-82). */
+  checkInNow: z.boolean().optional(),
 });
 
 export async function createBookingAction(raw: z.input<typeof deskSchema>) {
@@ -104,6 +107,12 @@ export async function createBookingAction(raw: z.input<typeof deskSchema>) {
         pay: paying ? { method: i.pay as Method, txn: i.txn.trim() } : null,
         refSecret: env().REF_SECRET,
       });
+      if (i.checkInNow) {
+        // Both steps or neither: a refused check-in rolls the booking back too.
+        await requirePermission('bookings.checkin');
+        await checkInBooking(tx, who, r.ref);
+        return done(`${r.ref} created and checked in.`, `Room ${i.room} · ${formatGhs(r.total)}.`, { ref: r.ref });
+      }
       return done(`${r.ref} created.`, `Room ${i.room} · ${formatGhs(r.total)}. The guest gets a confirmation.`, { ref: r.ref });
     },
     // No password here (DECISIONS D-52): the money taken at check-in is the booking's own price.

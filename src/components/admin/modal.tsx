@@ -29,6 +29,8 @@ type FrameProps = {
   danger?: boolean;
   /** Defaults to Cancel / Back (on later steps). */
   secondary?: { label: string; on: () => void };
+  /** A second way to finish, shown between the secondary and main buttons (e.g. "Create and check in"). */
+  extra?: { label: string; on: () => void };
   busy?: boolean;
   /** Label of the field to put the cursor in on open (a table cell's edit link). Open on that field's step too. */
   focus?: string;
@@ -187,6 +189,24 @@ export function ModalFrame(p: FrameProps) {
             >
               {sec.label}
             </button>
+            {p.extra && (
+              <button
+                type="button"
+                disabled={p.busy}
+                onClick={p.extra.on}
+                style={{
+                  height: 40,
+                  padding: '0 14px',
+                  borderRadius: 8,
+                  border: '1px solid var(--line2)',
+                  background: 'transparent',
+                  fontSize: 13,
+                  fontWeight: 500,
+                }}
+              >
+                {p.extra.label}
+              </button>
+            )}
             <button
               type="submit"
               disabled={p.busy}

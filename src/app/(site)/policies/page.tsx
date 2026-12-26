@@ -9,7 +9,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/policies' },
 };
 
-export const revalidate = 300;
+// Admin edits purge by tag at once; the timer only refreshes the "free tonight" badges.
+// Six hours keeps Workers KV writes well under the free 1,000 a day (D-85).
+export const revalidate = 21_600;
 
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const kind = (name: string) => (name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'Word');

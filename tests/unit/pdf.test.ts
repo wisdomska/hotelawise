@@ -69,3 +69,15 @@ describe('pdf writer', () => {
     expect(wrap('Supercalifragilisticexpialidocious', 40, 10).every((l) => textWidth(l, 10) <= 40)).toBe(true);
   });
 });
+
+describe('wordmark font (D-83)', () => {
+  it('names Arial Rounded MT Bold for wordmark text without embedding it', () => {
+    const doc = new PdfDoc();
+    doc.addPage().text(40, 58, 'Hotel A-Wise', { size: 22, wordmark: true });
+    const s = String.fromCharCode(...doc.toBytes(new Date('2027-01-01T00:00:00Z')));
+    expect(s).toContain('/BaseFont /ArialRoundedMTBold');
+    expect(s).toContain('/F3 ');
+    expect(s).toMatch(/BT \/F3 22 Tf/);
+    expect(s).not.toContain('/FontFile');
+  });
+});
