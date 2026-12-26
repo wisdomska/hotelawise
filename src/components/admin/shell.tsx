@@ -19,7 +19,7 @@ import { DrawerHost } from './drawer-host';
 import { ModalHost } from './modal';
 import { Palette } from './palette';
 import { TooltipHost } from './tooltip';
-import { EASE, mono, serif } from './ui';
+import { EASE, mono } from './ui';
 
 export type NavItem = { key: string; href: string; label: string; icon: AnyIconName; badge: number; amber: boolean };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -206,7 +206,7 @@ function Frame(p: Props) {
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <Mark />
-            {!mini && <span style={{ fontFamily: serif, fontSize: 20, whiteSpace: 'nowrap' }}>A-Wise Admin</span>}
+            {!mini && <span style={{ fontFamily: 'var(--font-wordmark)', fontSize: 20, whiteSpace: 'nowrap' }}>A-Wise Admin</span>}
           </span>
           <button
             type="button"

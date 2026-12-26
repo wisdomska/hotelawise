@@ -44,7 +44,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <h1
             style={{
               margin: 0,
-              fontFamily: '"Arial Rounded MT Bold", "Nunito", system-ui, sans-serif',
+              fontFamily: '"Cormorant Garamond", Georgia, serif',
               fontWeight: 400,
               fontSize: 'clamp(36px, 6vw, 64px)',
               lineHeight: 1,

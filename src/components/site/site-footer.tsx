@@ -46,9 +46,9 @@ export function SiteFooter({ contact, photo, turnstileSiteKey }: { contact: Cont
             style={{
               margin: 0,
               color: '#FFFFFF',
-              fontFamily: 'var(--font-serif)',
+              fontFamily: 'var(--font-wordmark)',
               fontSize: 'var(--h1)',
-              fontWeight: 300,
+              fontWeight: 700,
               lineHeight: 1.02,
               letterSpacing: '-0.05em',
             }}

@@ -65,7 +65,7 @@ const detail: React.CSSProperties = {
   letterSpacing: '-0.01em',
   color: '#00003A',
   overflowWrap: 'anywhere',
-  // Keep figures level in the title font.
+  // Cormorant's default figures are old-style; numbers read better level.
   fontVariantNumeric: 'lining-nums',
 };
 

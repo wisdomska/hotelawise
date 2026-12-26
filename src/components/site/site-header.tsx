@@ -208,7 +208,7 @@ export function SiteHeader({ banner, phone, tel }: { banner: string | null; phon
                 style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--nf)', textDecoration: 'none' }}
               >
                 <NyansapoMark size={30} />
-                <span style={{ fontFamily: 'var(--font-serif)', fontSize: 22, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
+                <span style={{ fontFamily: 'var(--font-wordmark)', fontSize: 22, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>
                   Hotel A-Wise
                 </span>
               </Link>

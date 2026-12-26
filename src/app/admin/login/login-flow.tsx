@@ -121,7 +121,7 @@ export function LoginFlow({ initial, idle, idleMinutes, resetByEmail }: Props) {
         <main id="main" style={{ width: 'min(380px,100%)', display: 'flex', flexDirection: 'column', gap: 16, color: 'var(--ink)' }}>
           <div className="aw-login-mark" style={{ alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <Mark size={30} stroke="var(--ink)" />
-            <span style={{ fontFamily: serif, fontSize: 22, letterSpacing: '-0.01em' }}>Hotel A-Wise</span>
+            <span style={{ fontFamily: 'var(--font-wordmark)', fontSize: 22, letterSpacing: '-0.01em' }}>Hotel A-Wise</span>
             <span style={{ fontFamily: mono, fontSize: 10.5, letterSpacing: '0.14em', color: 'var(--mute)', marginTop: 3 }}>ADMIN</span>
           </div>
           <span style={{ fontFamily: mono, fontSize: 11, letterSpacing: '0.08em', color: 'var(--mute)' }}>{head[step].label}</span>
@@ -675,7 +675,7 @@ function BrandPanel() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Mark size={40} stroke="#F2B544" />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontFamily: serif, fontSize: 26, letterSpacing: '-0.01em', lineHeight: 1, whiteSpace: 'nowrap' }}>
+          <span style={{ fontFamily: 'var(--font-wordmark)', fontSize: 26, letterSpacing: '-0.01em', lineHeight: 1, whiteSpace: 'nowrap' }}>
             Hotel A-Wise
           </span>
           <span style={{ fontFamily: mono, fontSize: 10.5, letterSpacing: '0.14em', opacity: 0.6 }}>STAFF ADMIN</span>
