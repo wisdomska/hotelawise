@@ -86,6 +86,12 @@ export async function listOrders(db: AnyDb, opts: { status?: RentalStatus; page:
   };
 }
 
+/** Every order, newest event first, for Rental orders › Export. */
+export async function allOrders(db: AnyDb) {
+  const orders = await db.select().from(s.rentalOrders).orderBy(desc(s.rentalOrders.starts), asc(s.rentalOrders.ref)).limit(20000);
+  return withItems(db, orders);
+}
+
 /** The board's lanes: everything not finished, plus the last returns waiting on a refund. */
 export async function boardOrders(db: AnyDb) {
   const orders = await db

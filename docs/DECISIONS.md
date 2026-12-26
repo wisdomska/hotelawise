@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-68 Every admin list can be exported
+
+Each admin page that shows a list has an Export button (CSV or Excel), for anyone with the "download exports" permission: customers, rental orders, rental inventory (with today's free stock), venue enquiries, inbox messages, the team in Users & permissions, and in Rooms & rates whichever of room types, rate rules, promo codes or blocked dates is open. Bookings, payments, reports, newsletter subscribers and the audit log already had one. Exports use the same download helper as before, so each is audit-logged and protected against spreadsheet formula injection. Room status, permissions, sign-in history, content and settings have no export: they are screens of settings, not records.
+
 ## D-67 Contact details, title font and short codes
 
 The hotel is at No. 5 Wisepak Lane (it said No. 1), and awiseltd@yahoo.com is its official email, including as the reply-to on outgoing email. Migration 0010 updates the stored settings and content. Titles stay in Cormorant Garamond. Only the "Hotel A-Wise" and "A-Wise Admin" wordmarks use Arial Rounded MT Bold (`--font-wordmark`). It is a licensed font that can't be hosted for free, so visitors whose devices don't have it (Macs and Office installs do) get Nunito Bold, the closest free rounded face, served by the site. Admins can edit each room type's short code (TWN, STD+, …) in Rooms & rates.

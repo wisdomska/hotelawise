@@ -8,6 +8,7 @@ import type { IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import type { ItemRow } from '@/server/admin/rentals';
 import { useAdmin } from '../context';
+import { useExportAction } from '../export';
 import { FieldGrid, ModalFrame, TextField } from '../modal';
 import { KpiGrid, PageHeader, Tabs, useTab } from '../page-parts';
 import { c, col, DataTable } from '../table';
@@ -35,6 +36,11 @@ export function InventoryView(p: Props) {
   const [tab, setTab] = useTab(TABS, 'Items');
   const { can, openModal } = useAdmin();
   const canEdit = can('inventory.edit');
+  const exportAction = useExportAction();
+  const actions: Action[] = canEdit
+    ? [{ label: 'Add item', icon: 'plus', kind: 'primary', on: () => openModal(<ItemModal item={null} />) }]
+    : [];
+  if (can('exports.download')) actions.push(exportAction('the inventory', '/admin/inventory/export'));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <PageHeader
@@ -44,7 +50,7 @@ export function InventoryView(p: Props) {
             ? 'Items, prices, stock and what’s out for repair.'
             : 'Check stock and mark units for repair. Prices are set by a Super Admin.'
         }
-        actions={canEdit ? [{ label: 'Add item', icon: 'plus', kind: 'primary', on: () => openModal(<ItemModal item={null} />) }] : []}
+        actions={actions}
       />
       <Tabs list={TABS} cur={tab} set={setTab} label="Inventory views" />
       {p.tab === 'Items' ? (

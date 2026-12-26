@@ -216,7 +216,8 @@ function ResetModal({ u }: { u: TeamRow }) {
 }
 
 export function UsersScreen({ meId, team, perms, signIns }: { meId: string; team: TeamRow[]; perms: PermRow[]; signIns: SignInRow[] }) {
-  const { openModal } = useAdmin();
+  const { can, openModal } = useAdmin();
+  const exportAction = useExportAction();
   const tabs = ['People', 'Permissions', 'Sign-in history'] as const;
   const [tab, setTab] = useTab(tabs, 'People');
   const supers = team.filter((u) => u.isSuper && u.status !== 'Deactivated').length;
@@ -294,7 +295,10 @@ export function UsersScreen({ meId, team, perms, signIns }: { meId: string; team
       <PageHeader
         title="Users & permissions"
         sub="There’s always at least one Super Admin."
-        actions={[{ label: 'Invite staff', icon: 'plus', kind: 'primary', on: () => openModal(<InviteModal />) }]}
+        actions={[
+          { label: 'Invite staff', icon: 'plus', kind: 'primary', on: () => openModal(<InviteModal />) },
+          ...(tab === 'People' && can('exports.download') ? [exportAction('the team', '/admin/users/export')] : []),
+        ]}
       />
       <Tabs list={tabs} cur={tab} set={setTab} label="Users" />
       {tab === 'People' && (

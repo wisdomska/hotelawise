@@ -7,6 +7,7 @@ import { addDays, formatDayMonth, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import type { OrderRow } from '@/server/admin/rentals';
 import { useAdmin } from '../context';
+import { useExportAction } from '../export';
 import { Kanban } from '../kanban';
 import { PageHeader, Tabs, useTab } from '../page-parts';
 import { c, col, DataTable, type Cell } from '../table';
@@ -44,7 +45,8 @@ export function useShiftFrom(start: IsoDate, today: IsoDate) {
 
 export function RentalsView(p: Props) {
   const [tab, setTab] = useTab(TABS, 'List');
-  const { openDrawer } = useAdmin();
+  const { can, openDrawer } = useAdmin();
+  const exportAction = useExportAction();
   const actions = useOrderActions();
   const open = (ref: string) => () => openDrawer({ kind: 'rental', ref });
   return (
@@ -60,6 +62,7 @@ export function RentalsView(p: Props) {
             hint: 'Opens the rentals checkout in a new tab',
             on: () => window.open('/rent', '_blank', 'noopener'),
           },
+          ...(can('exports.download') ? [exportAction('rental orders', '/admin/rentals/export')] : []),
         ]}
       />
       <Tabs list={TABS} cur={tab} set={setTab} label="Rental views" />

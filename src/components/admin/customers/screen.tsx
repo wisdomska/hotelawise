@@ -29,10 +29,15 @@ export function CustomersScreen(p: Props) {
   const [tab, setTab] = useTab(TABS, 'Customers');
   const canRemove = can('settings.edit');
   const exportAction = useExportAction();
-  const actions: Action[] =
-    tab === 'Newsletter' && can('exports.download') && p.subscribers.total > 0
-      ? [exportAction('newsletter subscribers', '/admin/customers/export')]
-      : [];
+  const actions: Action[] = !can('exports.download')
+    ? []
+    : tab === 'Newsletter'
+      ? p.subscribers.total > 0
+        ? [exportAction('newsletter subscribers', '/admin/customers/export?tab=Newsletter')]
+        : []
+      : p.customers.total > 0
+        ? [exportAction('customers', '/admin/customers/export')]
+        : [];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <PageHeader title="Customers" sub="Guests and rental customers in one place." actions={actions} />

@@ -16,6 +16,7 @@ import { formatGhs } from '@/lib/money';
 import type { RoomTile } from '@/server/admin/bookings';
 import type { RoomTypeRow } from '@/server/admin/rates';
 import { useAdmin } from '../context';
+import { useExportAction } from '../export';
 import { ConfirmModal } from '../modal';
 import { KpiGrid, PageHeader, Tabs, useTab, type TabDef } from '../page-parts';
 import { SettingsForm } from '../settings-form';
@@ -58,7 +59,8 @@ const promoWhat = (p: PromoSpec) =>
   p.type === 'pct' ? `${p.value}% off the room` : p.type === 'ghs' ? `${formatGhs(p.value)} off` : 'Free breakfast';
 
 export function RoomsView(p: Props) {
-  const { openModal, openDrawer, toast, refresh } = useAdmin();
+  const { can, openModal, openDrawer, toast, refresh } = useAdmin();
+  const exportAction = useExportAction();
   const today = todayInAccra();
   const upcoming = p.blackouts.filter((b) => b.ends >= today).length;
   const TABS: TabDef[] = ['Room status', 'Room types', 'Rate rules', 'Promo codes', ['Blocked dates', upcoming], 'Policies'];
@@ -108,6 +110,15 @@ export function RoomsView(p: Props) {
     ];
   if (sup && tab === 'Blocked dates')
     actions = [{ label: 'Block dates', icon: 'plus', kind: 'primary', on: () => openModal(<BlackoutModal />) }];
+
+  const exportable: Record<string, string> = {
+    'Room types': 'room types',
+    'Rate rules': 'rate rules',
+    'Promo codes': 'promo codes',
+    'Blocked dates': 'blocked dates',
+  };
+  if (can('exports.download') && exportable[tab])
+    actions = [...actions, exportAction(exportable[tab], `/admin/rooms/export?tab=${encodeURIComponent(tab)}`)];
 
   const counts = (st: string) => p.board.filter((r) => r.status === st || (st === 'maintenance' && r.status === 'out_of_order')).length;
 

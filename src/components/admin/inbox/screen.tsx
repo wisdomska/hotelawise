@@ -10,6 +10,7 @@ import type { ActionResult } from '@/lib/admin/result';
 import { telHref, whatsappHref } from '@/lib/phone';
 import type { InboxMessage, MessageStatus } from '@/server/admin/inbox';
 import { useAdmin } from '../context';
+import { useExportAction } from '../export';
 import { PageHeader } from '../page-parts';
 import { ActionButton } from '../table';
 import { chip, mono, statusTone } from '../ui';
@@ -38,6 +39,7 @@ export function InboxScreen({ messages, people }: Props) {
   const { run, busy, errors, setErrors } = useAction();
   const msg = messages.find((m) => m.id === selId) ?? messages[0];
   const manage = can('inbox.manage');
+  const exportAction = useExportAction();
   const fresh = messages.filter((m) => m.status === 'new').length;
 
   const quick = async (fn: () => Promise<ActionResult>) => {
@@ -52,6 +54,7 @@ export function InboxScreen({ messages, people }: Props) {
     <PageHeader
       title="Inbox"
       sub={fresh ? `Messages from the website contact form. ${fresh} new.` : 'Messages from the website contact form.'}
+      actions={can('exports.download') && messages.length ? [exportAction('messages', '/admin/inbox/export')] : []}
     />
   );
   if (!msg)

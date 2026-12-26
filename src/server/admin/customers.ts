@@ -42,6 +42,11 @@ export type CustomerRow = {
 };
 
 export async function listCustomers(db: AnyDb, opts: { q: string; page: number }) {
+  return listCustomersPage(db, opts.q, opts.page, CUST_PAGE);
+}
+
+async function listCustomersPage(db: AnyDb, q: string, page: number, size: number) {
+  const opts = { q, page };
   const where = sql`${SEEN} and ${matches(opts.q)}`;
   const [rows, [n]] = await Promise.all([
     db.execute(sql`
@@ -57,10 +62,16 @@ export async function listCustomers(db: AnyDb, opts: { q: string; page: number }
         from customers c
        where ${where}
        order by last desc nulls last, c.name
-       limit ${CUST_PAGE} offset ${Math.max(0, opts.page) * CUST_PAGE}`),
+       limit ${size} offset ${Math.max(0, opts.page) * size}`),
     db.execute(sql`select count(*)::int as n from customers c where ${where}`).then((r) => rowsOf<{ n: number }>(r)),
   ]);
   return { rows: rowsOf<CustomerRow>(rows), total: Number(n?.n ?? 0) };
+}
+
+/** Every customer, for Customers › Export. */
+export async function allCustomers(db: AnyDb) {
+  const { rows } = await listCustomersPage(db, '', 0, 100000);
+  return rows;
 }
 
 export type CustomerDetail = {

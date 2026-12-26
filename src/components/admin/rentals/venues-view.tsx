@@ -7,6 +7,7 @@ import { formatGhs } from '@/lib/money';
 import { telHref } from '@/lib/phone';
 import type { EnquiryRow } from '@/server/admin/rentals';
 import { useAdmin } from '../context';
+import { useExportAction } from '../export';
 import { Kanban } from '../kanban';
 import { PageHeader, Tabs, useTab } from '../page-parts';
 import { Timeline, type TlRow } from '../timeline';
@@ -21,6 +22,7 @@ export function VenuesView({ today, from, rows }: { today: IsoDate; from: IsoDat
   const [tab, setTab] = useTab(tabs, 'Board');
   const { can, openDrawer, openModal } = useAdmin();
   const moves = useEnquiryMoves();
+  const exportAction = useExportAction();
   const shift = useShiftFrom(from, today);
   const open = (ref: string) => () => openDrawer({ kind: 'enquiry', ref });
 
@@ -52,7 +54,11 @@ export function VenuesView({ today, from, rows }: { today: IsoDate; from: IsoDat
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="Venues & enquiries" sub="The compound (100–200 guests) and the second-floor conference room." />
+      <PageHeader
+        title="Venues & enquiries"
+        sub="The compound (100–200 guests) and the second-floor conference room."
+        actions={can('exports.download') && rows.length ? [exportAction('enquiries', '/admin/venues/export')] : []}
+      />
       <Tabs list={tabs} cur={tab} set={setTab} label="Venue views" />
       {tab === 'Board' ? (
         <Kanban
