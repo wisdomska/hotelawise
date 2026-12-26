@@ -10,6 +10,7 @@ import {
   refundBookingAction,
   type undoCheckInAction,
 } from '@/app/admin/(app)/bookings/actions';
+import { loadExtrasForSale } from '@/app/admin/(app)/extras/actions';
 import { DESK_METHODS, METHOD, txnField } from '@/lib/admin/labels';
 import { formatDayMonth, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
@@ -223,20 +224,44 @@ export function PaymentModal({
     pw: '',
     for: start as string,
     note: '',
+    item: '',
+    qty: '1',
   });
+  // Items from the Extras page (D-88); "other" is anything not stocked there.
+  const [stock, setStock] = useState<{ id: string; name: string; price: number; stock: number }[] | null>(null);
+  useEffect(() => {
+    void loadExtrasForSale().then((x) => {
+      setStock(x ?? []);
+      setF((y) => (y.item ? y : { ...y, item: x?.find((i) => i.stock > 0)?.id ?? 'other' }));
+    });
+  }, []);
   const extras = f.for === 'extras';
+  const picked = extras && f.item !== 'other' ? stock?.find((i) => i.id === f.item) : undefined;
   const set = (k: keyof typeof f) => (v: string) => {
     setF((x) => ({ ...x, [k]: v }));
     setErrors({ ...errors, [k]: '' });
   };
+  const qty = Math.max(0, Math.floor(Number(f.qty) || 0));
   return (
     <ModalFrame
       title="Record a payment"
       sub={`${b.ref} · ${b.guest} · balance ${formatGhs(bal)}`}
-      confirm={extras ? 'Add and record payment' : 'Record payment'}
+      confirm={extras ? `Add and record payment${picked ? ` · ${formatGhs(picked.price * qty)}` : ''}` : 'Record payment'}
       busy={busy}
       onConfirm={() =>
-        run(() => recordPaymentAction({ ref: b.ref, amount: f.amount, method: f.method, txn: f.txn, password: f.pw, note: f.note, extras }))
+        run(() =>
+          recordPaymentAction({
+            ref: b.ref,
+            amount: f.amount,
+            method: f.method,
+            txn: f.txn,
+            password: f.pw,
+            note: f.note,
+            extras,
+            itemId: picked?.id,
+            qty: f.qty,
+          }),
+        )
       }
     >
       <FieldGrid>
@@ -249,22 +274,51 @@ export function PaymentModal({
             { value: 'extras', label: 'Drinks, water or other items' },
           ]}
         />
-        <TextField
-          label={extras ? 'What they bought' : 'Reference (optional)'}
-          value={f.note}
-          onChange={set('note')}
-          placeholder={extras ? 'e.g. 2 bottles of water, 1 Malta' : 'e.g. balance for extra guest'}
-          err={errors.note}
-        />
-        <TextField label="Amount (GHS)" value={f.amount} onChange={set('amount')} numeric placeholder="e.g. 300" err={errors.amount} />
+        {extras && (
+          <SelectField
+            label="Item"
+            value={f.item}
+            onChange={set('item')}
+            options={[
+              ...(stock ?? []).map((i) => ({
+                value: i.id,
+                label: `${i.name} · ${formatGhs(i.price)} · ${i.stock ? `${i.stock} left` : 'out of stock'}`,
+              })),
+              { value: 'other', label: 'Something else (type it)' },
+            ]}
+          />
+        )}
+        {picked ? (
+          <TextField
+            label="How many"
+            value={f.qty}
+            onChange={set('qty')}
+            numeric
+            hint={`${formatGhs(picked.price)} each · ${picked.stock} left`}
+            err={errors.qty}
+          />
+        ) : (
+          <TextField
+            label={extras ? 'What they bought' : 'Reference (optional)'}
+            value={f.note}
+            onChange={set('note')}
+            placeholder={extras ? 'e.g. 1 Malta' : 'e.g. balance for extra guest'}
+            err={errors.note}
+          />
+        )}
+        {!picked && (
+          <TextField label="Amount (GHS)" value={f.amount} onChange={set('amount')} numeric placeholder="e.g. 300" err={errors.amount} />
+        )}
         <SelectField label="Method" value={f.method} onChange={set('method')} options={METHOD_OPTS} />
         {f.method !== 'cash' && <TextField {...txnField(f.method)} value={f.txn} onChange={set('txn')} err={errors.txn} />}
         <PasswordField value={f.pw} onChange={set('pw')} err={errors.pw} />
       </FieldGrid>
       <Note>
-        {extras
-          ? 'The items are added to the bill and paid at once. It shows in the daily cash-up under your name.'
-          : 'It shows in the daily cash-up under your name.'}
+        {picked
+          ? `${qty} × ${picked.name} = ${formatGhs(picked.price * qty)}. Added to the bill, paid at once and taken out of Extras stock.`
+          : extras
+            ? 'The items are added to the bill and paid at once. It shows in the daily cash-up under your name.'
+            : 'It shows in the daily cash-up under your name.'}
       </Note>
     </ModalFrame>
   );

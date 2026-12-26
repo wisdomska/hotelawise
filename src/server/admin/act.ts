@@ -15,7 +15,15 @@ import type { AnyDb } from '@/server/services/holds';
 import type { Who } from './bookings';
 
 /** Errors whose message is written for staff and safe to show as-is. */
-const FRIENDLY = new Set(['BookingStateError', 'RoomTakenError', 'RefundError', 'RangeError', 'NoRoomAvailableError', 'AdminError']);
+const FRIENDLY = new Set([
+  'BookingStateError',
+  'RoomTakenError',
+  'RefundError',
+  'RangeError',
+  'NoRoomAvailableError',
+  'AdminError',
+  'ExtrasError',
+]);
 
 export class AdminError extends Error {
   constructor(

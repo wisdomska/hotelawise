@@ -35,6 +35,8 @@ const STAFF_ALLOWED = new Set<Capability>([
   'rentals.payment.desk',
   'inventory.view',
   'inventory.repair',
+  'extras.view',
+  'extras.stock',
   'venues.view',
   'venues.pipeline',
   'customers.view',
@@ -42,12 +44,12 @@ const STAFF_ALLOWED = new Set<Capability>([
   'inbox.view',
   'inbox.manage',
 ]);
-const GRANT_ADDS: Record<Grant, Capability> = {
-  content: 'content.edit',
-  reports: 'reports.view',
-  inventoryEdit: 'inventory.edit',
-  venueQuotes: 'venues.quote',
-  exports: 'exports.download',
+const GRANT_ADDS: Record<Grant, Capability[]> = {
+  content: ['content.edit'],
+  reports: ['reports.view'],
+  inventoryEdit: ['inventory.edit', 'extras.edit'],
+  venueQuotes: ['venues.quote'],
+  exports: ['exports.download'],
 };
 
 describe('permission matrix: every cell', () => {
@@ -55,7 +57,7 @@ describe('permission matrix: every cell', () => {
     it(`super admin × ${cap}`, () => expect(can(superAdmin, cap)).toBe(cap !== 'bookings.refund.request'));
     it(`staff (no grants) × ${cap}`, () => expect(can(staff(), cap)).toBe(STAFF_ALLOWED.has(cap)));
     for (const g of GRANTS) {
-      it(`staff + ${g} × ${cap}`, () => expect(can(staff([g]), cap)).toBe(STAFF_ALLOWED.has(cap) || GRANT_ADDS[g] === cap));
+      it(`staff + ${g} × ${cap}`, () => expect(can(staff([g]), cap)).toBe(STAFF_ALLOWED.has(cap) || GRANT_ADDS[g].includes(cap)));
     }
   }
 });
@@ -98,11 +100,12 @@ describe('guards', () => {
     expect(() => assertCan(superAdmin, 'audit.view')).not.toThrow();
   });
   it('hides screens staff cannot use', () => {
-    expect(visibleScreens(superAdmin).map((s) => s.key)).toHaveLength(14);
+    expect(visibleScreens(superAdmin).map((s) => s.key)).toHaveLength(15);
     expect(visibleScreens(staff()).map((s) => s.key)).toEqual([
       'dashboard',
       'bookings',
       'rooms',
+      'extras',
       'customers',
       'inbox',
       'rentals',

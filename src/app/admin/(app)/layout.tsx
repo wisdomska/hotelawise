@@ -20,6 +20,7 @@ const ICONS: Record<string, AnyIconName> = {
   dashboard: 'home',
   bookings: 'bed',
   rooms: 'key',
+  extras: 'coffee',
   customers: 'users',
   inbox: 'inbox',
   rentals: 'pkg',

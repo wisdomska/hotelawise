@@ -249,3 +249,27 @@ describe('payment before check-in, and drinks on the bill (D-86, D-87)', () => {
     ).rejects.toThrow('what they bought');
   });
 });
+
+describe('Extras stock sold to a booking (D-88)', () => {
+  it('prices the item, charges the booking, takes stock, and refuses more than is left', async () => {
+    const { saveExtra, changeStock, listExtras } = await import('@/server/admin/extras');
+    const at = new Date('2027-07-01T10:00:00Z');
+    const { id } = await saveExtra(h.db, desk, { name: 'Voltic water', category: 'Drinks', price: 500, lowAt: 2, stock: 3 });
+    await changeStock(h.db, desk, { id, mode: 'restock', qty: 2, note: '' });
+    const { ref } = await book('102', '2027-07-01');
+    const b = await bookingDetail(h.db, ref);
+    await recordBookingPayment(h.db, desk, { ref, amount: b!.total, method: 'cash', txn: '' }, at);
+    await recordBookingPayment(h.db, desk, { ref, amount: 0, method: 'cash', txn: '', note: '', extras: true, item: { id, qty: 4 } }, at);
+    const after = await bookingDetail(h.db, ref);
+    expect(after!.total).toBe(b!.total + 2000);
+    expect(after!.paid).toBe(after!.total);
+    const item = (await listExtras(h.db, '2027-07-01')).find((i) => i.id === id);
+    expect(item!.stock).toBe(1);
+    await expect(
+      recordBookingPayment(h.db, desk, { ref, amount: 0, method: 'cash', txn: '', extras: true, item: { id, qty: 2 } }, at),
+    ).rejects.toThrow('Only 1');
+    await expect(changeStock(h.db, desk, { id, mode: 'count', qty: 0, note: '' })).rejects.toThrow('why');
+    await changeStock(h.db, desk, { id, mode: 'count', qty: 0, note: '1 broken' });
+    expect((await listExtras(h.db, '2027-07-01')).find((i) => i.id === id)!.stock).toBe(0);
+  });
+});

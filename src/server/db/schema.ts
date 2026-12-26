@@ -402,6 +402,43 @@ export const bookingCharges = pgTable('booking_charges', {
   createdAt: createdAt(),
 });
 
+/** Extras the desk sells to staying guests: drinks, water, toiletries (D-88). */
+export const extrasItems = pgTable(
+  'extras_items',
+  {
+    id: id(),
+    name: text('name').notNull(),
+    category: text('category', { enum: ['Drinks', 'Toiletries', 'Other'] })
+      .notNull()
+      .default('Other'),
+    pricePesewas: integer('price_pesewas').notNull().default(0),
+    stock: integer('stock').notNull().default(0),
+    lowStockAt: integer('low_stock_at').notNull().default(5),
+    archived: boolean('archived').notNull().default(false),
+    position: smallint('position').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [check('extras_items_stock_ck', sql`${t.stock} >= 0`), check('extras_items_price_ck', sql`${t.pricePesewas} >= 0`)],
+);
+
+/** Every change to an extra's stock: a sale to a booking, a delivery, or a count correction. */
+export const extrasMoves = pgTable(
+  'extras_moves',
+  {
+    id: id(),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => extrasItems.id),
+    kind: text('kind', { enum: ['sale', 'restock', 'adjust'] }).notNull(),
+    delta: integer('delta').notNull(),
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+    note: text('note').notNull().default(''),
+    byUserId: text('by_user_id').references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index('extras_moves_created_idx').on(t.createdAt)],
+);
+
 export const guestOtps = pgTable(
   'guest_otps',
   {

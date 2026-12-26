@@ -139,28 +139,37 @@ export async function recordPaymentAction(raw: {
   password: string;
   note?: string;
   extras?: boolean;
+  /** An Extras item and how many: priced on the server and taken out of stock (D-88). */
+  itemId?: string;
+  qty?: string;
 }) {
   const r = ref.parse(raw.ref);
   const m = method.parse(raw.method);
-  const amount = cedis(raw.amount);
-  if (!(amount > 0)) return { ok: false as const, error: 'Enter an amount above 0.', fields: { amount: 'Enter an amount above 0.' } };
+  const extras = raw.extras === true;
+  const item = extras && raw.itemId ? { id: z.string().uuid().parse(raw.itemId), qty: Math.floor(Number(raw.qty) || 0) } : undefined;
+  if (item && !(item.qty >= 1)) return { ok: false as const, error: 'Enter how many they bought.', fields: { qty: 'Enter how many.' } };
+  const amount = item ? 0 : cedis(raw.amount);
+  if (!item && !(amount > 0))
+    return { ok: false as const, error: 'Enter an amount above 0.', fields: { amount: 'Enter an amount above 0.' } };
   if (m !== 'cash' && raw.txn.trim().length < 4)
     return { ok: false as const, error: 'Enter the transaction ID.', fields: { txn: 'Enter the transaction ID.' } };
   const note = String(raw.note ?? '')
     .trim()
     .slice(0, 200);
-  const extras = raw.extras === true;
-  if (extras && note.length < 2) return { ok: false as const, error: 'Say what they bought.', fields: { note: 'Say what they bought.' } };
+  if (extras && !item && note.length < 2)
+    return { ok: false as const, error: 'Say what they bought.', fields: { note: 'Say what they bought.' } };
   return act(
     'bookings.payment.desk',
     async (tx, who) => {
+      let paid: { amount: number };
       try {
-        await recordBookingPayment(tx, who, { ref: r, amount, method: m, txn: raw.txn.trim(), note, extras });
+        paid = await recordBookingPayment(tx, who, { ref: r, amount, method: m, txn: raw.txn.trim(), note, extras, item });
       } catch (e) {
         if (e instanceof Error && /balance|above 0/.test(e.message)) throw new AdminError(e.message, { amount: e.message });
+        if (e instanceof Error && /stock|left/.test(e.message)) throw new AdminError(e.message, { qty: e.message });
         throw e;
       }
-      return done(extras ? 'Added and paid.' : 'Payment recorded.', `${formatGhs(amount)} · ${METHOD[m]}${note ? ` · ${note}` : ''}`);
+      return done(extras ? 'Added and paid.' : 'Payment recorded.', `${formatGhs(paid.amount)} · ${METHOD[m]}${note ? ` · ${note}` : ''}`);
     },
     { password: raw.password },
   );

@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-88 Extras: the hotel's own stock of drinks and toiletries
+
+A new admin page, Extras (Front desk group), holds the items sold to staying guests: drinks, water, toothpaste, toothbrushes, body lotion and anything added later. Each item has a type (Drinks, Toiletries, Other), a price, the stock on hand and a "running low" level. Staff can view the page and record deliveries. Changing prices, adding or removing items and correcting a count (with a reason) needs Super Admin or the inventory grant. Every stock change is a move (sale, delivery, correction) with who made it, and sales show the booking. On Record a payment, "Drinks, water or other items" offers the priced items with what's left. Picking one and a quantity prices it on the server, adds it to the bill, takes it out of stock and records the payment in one step, and selling more than is left is refused. "Something else" keeps the typed description and amount. Migration 0021 adds the tables and starts the list with Bottled water, Toothpaste, Toothbrush and Body lotion, with no price or stock until they're set.
+
 ## D-87 Payment before check-in
 
 A guest is checked in only once the booking is fully paid. The Check in button appears only when nothing is due, and the server refuses a check-in while money is owed, so a web booking marked "pay at the hotel" has its payment recorded first. "Create and check in" on the desk form shows only when a payment method is chosen, not "Not paid yet".

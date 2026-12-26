@@ -11,6 +11,7 @@ import { formatGhs } from '@/lib/money';
 import * as s from '@/server/db/schema';
 import { rowsOf } from '@/server/db/rows';
 import { audit } from '@/server/services/audit';
+import { sellExtra } from '@/server/admin/extras';
 import { bookingBy, chargeRows, loadPricing, reallocate, repriceFor, upsertCustomer } from '@/server/services/bookings';
 import { expireLapsedHolds, isExclusionViolation, type AnyDb } from '@/server/services/holds';
 import type { VariantCode } from '@/server/services/pricing';
@@ -402,25 +403,47 @@ const label = (st: BookingStatus) => BOOKING_STATUS[st];
 export async function recordBookingPayment(
   db: AnyDb,
   by: Who,
-  input: { ref: string; amount: number; method: Method; txn: string; note?: string; extras?: boolean },
+  input: {
+    ref: string;
+    amount: number;
+    method: Method;
+    txn: string;
+    note?: string;
+    extras?: boolean;
+    /** An item from Extras: priced and taken out of stock here (D-88). */
+    item?: { id: string; qty: number };
+  },
   now = new Date(),
 ) {
   return db.transaction(async (tx) => {
     const b = await lockByRef(tx, input.ref);
     if (['cancelled', 'no_show'].includes(b.status)) throw new BookingStateError('This booking is cancelled. Make a new one instead.');
-    if (input.amount <= 0) throw new BookingStateError('Enter an amount above 0.');
     if (input.extras) {
       // Drinks, water and the like: added to the bill and paid in the same step (D-86).
-      const what = input.note?.trim() ?? '';
-      if (what.length < 2) throw new BookingStateError('Say what they bought.');
       if (!['confirmed', 'checked_in', 'checked_out'].includes(b.status))
         throw new BookingStateError('Items can be added to confirmed, checked-in or checked-out stays.');
+      let what = input.note?.trim() ?? '';
+      let qty = 1;
+      let unit = input.amount;
+      if (input.item) {
+        const sale = await sellExtra(tx, by, { itemId: input.item.id, qty: input.item.qty, bookingId: b.id });
+        what = sale.description;
+        qty = sale.qty;
+        unit = sale.unit;
+        input = {
+          ...input,
+          amount: sale.total,
+          note: input.note?.trim() ? `${sale.description} · ${input.note.trim()}` : sale.description,
+        };
+      }
+      if (input.amount <= 0) throw new BookingStateError('Enter an amount above 0.');
+      if (what.length < 2) throw new BookingStateError('Say what they bought.');
       await tx.insert(s.bookingCharges).values({
         bookingId: b.id,
         kind: 'other',
-        description: what,
-        qty: 1,
-        unitPesewas: input.amount,
+        description: input.item ? what.replace(/^\d+ × /, '') : what,
+        qty,
+        unitPesewas: unit,
         createdBy: by.id,
       });
       await tx
@@ -438,7 +461,7 @@ export async function recordBookingPayment(
       });
       b.totalPesewas += input.amount;
       b.subtotalPesewas += input.amount;
-    }
+    } else if (input.amount <= 0) throw new BookingStateError('Enter an amount above 0.');
     const balance = b.totalPesewas - b.paidPesewas;
     if (input.amount > balance) throw new BookingStateError(`That's more than the balance of ${formatGhs(balance)}.`);
     if (b.status === 'pending_payment') {
