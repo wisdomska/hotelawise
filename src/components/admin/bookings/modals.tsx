@@ -38,7 +38,8 @@ export function QuickBooking({ prefill }: { prefill?: { guest?: string; phone?: 
     guests: '2',
     room: '',
     source: 'walk_in' as 'walk_in' | 'phone' | 'whatsapp',
-    pay: 'cash',
+    // Starts on "Not paid yet": a booking is only marked paid when someone picks how it was paid.
+    pay: 'none',
     txn: '',
   });
   const [quote, setQuote] = useState<{ free: string[]; total: number; checkOut: IsoDate } | null>(null);
@@ -235,15 +236,25 @@ export function PaymentModal({
     qty: '1',
   });
   // Items from the Extras page (D-88); "other" is anything not stocked there.
-  const [stock, setStock] = useState<{ id: string; name: string; price: number; stock: number }[] | null>(null);
+  // "Paying for" lists the bill and each Extras category; Item then lists that category's items.
+  const [stock, setStock] = useState<{ id: string; name: string; category: string; price: number; stock: number }[] | null>(null);
+  const firstIn = (cat: string, list = stock ?? []) =>
+    (list.find((i) => i.category === cat && i.stock > 0) ?? list.find((i) => i.category === cat))?.id ?? 'other';
   useEffect(() => {
     void loadExtrasForSale().then((x) => {
-      setStock(x ?? []);
-      setF((y) => (y.item ? y : { ...y, item: x?.find((i) => i.stock > 0)?.id ?? 'other' }));
+      const list = x ?? [];
+      setStock(list);
+      setF((y) => {
+        const cat = y.for === 'extras' ? (list[0]?.category ?? 'Other') : y.for;
+        return { ...y, for: cat, item: cat === 'bill' ? '' : firstIn(cat, list) };
+      });
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const extras = f.for === 'extras';
-  const picked = extras && f.item !== 'other' ? stock?.find((i) => i.id === f.item) : undefined;
+  const cats = [...new Set((stock ?? []).map((i) => i.category))];
+  const extras = f.for !== 'bill';
+  const inCat = (stock ?? []).filter((i) => i.category === f.for);
+  const picked = extras && f.item !== 'other' ? inCat.find((i) => i.id === f.item) : undefined;
   const set = (k: keyof typeof f) => (v: string) => {
     setF((x) => ({ ...x, [k]: v }));
     setErrors({ ...errors, [k]: '' });
@@ -281,10 +292,15 @@ export function PaymentModal({
         <SelectField
           label="Paying for"
           value={f.for}
-          onChange={(v) => setF((x) => ({ ...x, for: v, amount: v === 'extras' ? '' : String(bal / 100) }))}
+          onChange={(v) =>
+            setF((x) => ({ ...x, for: v, item: v === 'bill' ? '' : firstIn(v), amount: v === 'bill' ? String(bal / 100) : '' }))
+          }
           options={[
             { value: 'bill', label: 'The room bill' },
-            { value: 'extras', label: 'Drinks, water or other items' },
+            ...(cats.length ? cats : ['Other']).map((cat) => ({
+              value: cat,
+              label: cat === 'Other' && !cats.length ? 'Drinks, water or other items' : cat,
+            })),
           ]}
         />
         {extras && (
@@ -293,7 +309,7 @@ export function PaymentModal({
             value={f.item}
             onChange={set('item')}
             options={[
-              ...(stock ?? []).map((i) => ({
+              ...inCat.map((i) => ({
                 value: i.id,
                 label: `${i.name} · ${formatGhs(i.price)} · ${i.stock ? `${i.stock} left` : 'out of stock'}`,
               })),

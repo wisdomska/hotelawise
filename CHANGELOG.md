@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- New desk bookings start as “Not paid yet” and are never saved as paid unless a payment method is chosen; Record a payment picks an Extras category, then an item in it (D-95).
 - Refunds now come off revenue on the dashboard, in Reports and in the day’s cash-up (D-94).
 - Extras: upload items from a CSV or Excel file, with a preview of what’s new and what changes, alongside adding them one by one (D-93).
 - “Create and check in” works with “Not paid yet”: the payment window opens next and the guest is checked in once it’s paid; the bookings list shows the newest booking first (D-92).

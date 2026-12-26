@@ -440,6 +440,10 @@ The Double room type (DBL) is renamed Twin (TWN) everywhere: its code, name, rat
 
 Each room type has "Price covers (guests)", editable in Rooms & rates, next to "Sleeps" (the most guests allowed). Every guest above the covered number adds the extra-guest fee per night (Settings › Stay & services, GHS 50 to start). Types cover 2 guests, except Twin, which covers 4. Standard sleeps 2 at most. The booking page, the room page, checkout, the desk and date changes all show it as its own line. Standard Plus (STD+, GHS 200) is a tier of Standard. It stays off the website until rooms are moved into it.
 
+## D-95 New bookings start unpaid; Paying for by Extras category
+
+The desk New booking form starts on "Not paid yet". Before, it started on Cash, and staff without the desk-payment permission saw only "Not paid yet" in the list while the form still sent Cash, so the booking was saved as paid in cash. The server now also refuses to mark a new booking paid for anyone without that permission. On Record a payment, "Paying for" lists the room bill and each Extras category that has items (Drinks, Toiletries, Other), and Item lists only that category's items, plus "Something else".
+
 ## D-94 Refunds come off revenue
 
 Refunds whose money has gone back (sent through Paystack, or paid back by hand at the desk) now come off every money figure. The dashboard's daily rooms and rentals revenue and Reports › Rooms revenue by type take each refund off on the day it went out. Room charge, ADR and RevPAR take a booking's refunds off its room charge. Rentals hire takes off any refund beyond the deposit, since deposits were never hire. The day's cash-up on Payments shows a minus "Refunds" line per channel, so desk and online totals are what was kept. Requested, rejected and failed refunds don't count.

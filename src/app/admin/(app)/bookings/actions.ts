@@ -91,6 +91,9 @@ export async function createBookingAction(raw: z.input<typeof deskSchema>) {
   if (i.email && !/^\S+@\S+\.\S+$/.test(i.email))
     return { ok: false as const, error: 'Check the email.', fields: { email: 'Check the email address.' } };
   const paying = i.pay !== 'none';
+  // Only people who may take desk payments can mark a new booking paid.
+  if (paying && !(await read('bookings.payment.desk', async () => true)))
+    return { ok: false as const, error: 'You can’t take payments. Choose “Not paid yet”.', fields: { pay: 'Choose “Not paid yet”.' } };
   if (paying && i.pay !== 'cash' && i.txn.trim().length < 4)
     return { ok: false as const, error: 'Enter the transaction ID.', fields: { txn: 'Enter the transaction ID.' } };
   const res = await act(

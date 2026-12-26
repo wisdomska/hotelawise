@@ -196,7 +196,13 @@ export async function sellExtra(tx: AnyDb, by: Who, input: { itemId: string; qty
 /** What the payment form's item list shows: priced items, with what's left. */
 export async function extrasForSale(db: AnyDb) {
   return db
-    .select({ id: s.extrasItems.id, name: s.extrasItems.name, price: s.extrasItems.pricePesewas, stock: s.extrasItems.stock })
+    .select({
+      id: s.extrasItems.id,
+      name: s.extrasItems.name,
+      category: s.extrasItems.category,
+      price: s.extrasItems.pricePesewas,
+      stock: s.extrasItems.stock,
+    })
     .from(s.extrasItems)
     .where(and(eq(s.extrasItems.archived, false), sql`${s.extrasItems.pricePesewas} > 0`))
     .orderBy(asc(s.extrasItems.category), asc(s.extrasItems.position), asc(s.extrasItems.name));
