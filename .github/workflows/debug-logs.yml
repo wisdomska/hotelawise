@@ -1,0 +1,41 @@
+name: Debug admin 1101 (temporary)
+on:
+  push:
+    branches: [debug/admin-1101]
+permissions:
+  contents: read
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Recent Worker errors (Observability query API)
+        run: |
+          now=$(date +%s000); from=$(( $(date +%s) - 3*86400 ))000
+          q() {
+            curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/observability/telemetry/query" \
+              -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d "$1"
+          }
+          body='{"queryId":"debug-1101","view":"events","limit":40,"timeframe":{"from":'$from',"to":'$now'},
+            "parameters":{"filters":[{"key":"$metadata.service","operation":"eq","type":"string","value":"hotelawise"},
+                                     {"key":"$metadata.error","operation":"exists","type":"string"}]}}'
+          q "$body" > errors.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('errors.json'))
+          if not d.get('success'): print('API said:', json.dumps(d)[:1500]); raise SystemExit
+          ev = (d.get('result') or {}).get('events', {}).get('events') or []
+          print('events:', len(ev))
+          for e in ev[:40]:
+              m = e.get('$metadata', {}); w = e.get('$workers', {})
+              print('---', m.get('startTime') or e.get('timestamp'), w.get('event', {}).get('request', {}).get('url') if isinstance(w.get('event'), dict) else '', w.get('outcome'))
+              print('   error:', (m.get('error') or '')[:600])
+              print('   message:', (m.get('message') or '')[:600])
+          PY
+      - name: Invocation outcomes by hour (GraphQL)
+        run: |
+          from=$(date -u -d '-3 days' +%Y-%m-%dT%H:%M:%SZ)
+          Q='{"query":"query($a:String!,$s:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:50,orderBy:[datetimeHour_DESC],filter:{scriptName:\"hotelawise\",datetime_geq:$s,status_neq:\"success\"}){sum{requests} dimensions{status datetimeHour}}}}}","variables":{"a":"'$CF_ACCOUNT'","s":"'$from'"}}'
+          curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d "$Q" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('errors')); [print(r['dimensions'], r['sum']) for r in d['data']['viewer']['accounts'][0]['workersInvocationsAdaptive']]"
