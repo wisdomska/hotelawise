@@ -15,7 +15,21 @@ import { cloudinaryId, GALLERY, IMAGES, PHOTO_SLOTS } from './images';
 export const SITE_TAG = 'site';
 
 export type SiteImage = { id: string; alt: string; concept: boolean };
-export type SiteVariant = { code: VariantCode; displayCode: string; name: string; note: string | null; price: number; roomCount: number };
+/** A bookable variant. Tiers have their own beds, guests, bathroom and amenities (D-76); a base variant has its type's. */
+export type SiteVariant = {
+  code: VariantCode;
+  displayCode: string;
+  name: string;
+  note: string | null;
+  price: number;
+  roomCount: number;
+  beds: string;
+  sleeps: number;
+  includedGuests: number;
+  bathroom: string;
+  bestFor: string;
+  amenities: string[];
+};
 export type SiteRoom = {
   code: string;
   name: string;
@@ -90,6 +104,12 @@ export function defaultSiteData(): SiteData {
           note: 'note' in v ? v.note : null,
           price: GHS(v.price),
           roomCount: ((t.rooms as Record<string, readonly string[]>)[v.code] ?? []).length,
+          beds: t.beds,
+          sleeps: t.sleeps,
+          includedGuests: t.includedGuests,
+          bathroom: t.bathroom,
+          bestFor: t.bestFor,
+          amenities: [...t.amenities],
         }));
       return {
         code: t.code,
@@ -209,6 +229,12 @@ async function loadFromDatabase(): Promise<SiteData> {
             note: v.note,
             price: v.pricePesewas,
             roomCount: rooms.filter((r) => r.rateVariantId === v.id).length,
+            beds: v.beds ?? t.beds,
+            sleeps: v.sleeps ?? t.sleeps,
+            includedGuests: v.includedGuests ?? t.includedGuests,
+            bathroom: v.bathroom ?? t.bathroom,
+            bestFor: v.bestFor ?? t.bestFor,
+            amenities: v.amenities ?? t.amenities,
             id: v.id,
           }));
         return {
@@ -216,7 +242,8 @@ async function loadFromDatabase(): Promise<SiteData> {
           name: t.name,
           blurb: content[`rooms.blurb.${t.code}`] || t.blurb,
           beds: t.beds,
-          sleeps: t.sleeps,
+          // The most any of its tiers sleeps, for "up to N guests" and the guests filter.
+          sleeps: Math.max(t.sleeps, ...vs.map((v) => v.sleeps)),
           includedGuests: t.includedGuests,
           bathroom: t.bathroom,
           bestFor: t.bestFor,

@@ -64,11 +64,10 @@ export async function saveRoomTypeAction(raw: {
     .map((x) => x.trim())
     .filter(Boolean)
     .slice(0, 30);
-  if (!raw.tier) {
-    if (!raw.beds.trim()) errs.beds = 'Describe the beds.';
-    if (!raw.bathroom.trim()) errs.bathroom = 'Describe the bathroom.';
-    if (!amenities.length) errs.amenities = 'Add at least one amenity.';
-  }
+  // Tiers have the same details as every other room type (D-76).
+  if (!raw.beds.trim()) errs.beds = 'Describe the beds.';
+  if (!raw.bathroom.trim()) errs.bathroom = 'Describe the bathroom.';
+  if (!amenities.length) errs.amenities = 'Add at least one amenity.';
   if (Object.keys(errs).length) return fail('Check the highlighted fields.', errs);
   return act(
     'rooms.edit',
@@ -78,21 +77,18 @@ export async function saveRoomTypeAction(raw: {
         name: raw.name.trim().slice(0, 60),
         ...(raw.displayCode !== undefined ? { displayCode } : {}),
         price,
-        ...(raw.tier
-          ? { note: raw.note.trim().slice(0, 120) }
-          : {
-              beds: raw.beds.trim().slice(0, 60),
-              sleeps: z.coerce.number().int().min(1).max(8).parse(raw.sleeps),
-              includedGuests: z.coerce
-                .number()
-                .int()
-                .min(1)
-                .max(8)
-                .parse(raw.includedGuests ?? '2'),
-              bathroom: raw.bathroom.trim().slice(0, 80),
-              bestFor: raw.bestFor.trim().slice(0, 120),
-              amenities,
-            }),
+        ...(raw.tier ? { note: raw.note.trim().slice(0, 120) } : {}),
+        beds: raw.beds.trim().slice(0, 60),
+        sleeps: z.coerce.number().int().min(1).max(8).parse(raw.sleeps),
+        includedGuests: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(8)
+          .parse(raw.includedGuests ?? '2'),
+        bathroom: raw.bathroom.trim().slice(0, 80),
+        bestFor: raw.bestFor.trim().slice(0, 120),
+        amenities,
       });
       return done(
         'Room saved.',
@@ -388,7 +384,7 @@ export async function addRoomTypeAction(raw: {
   if (raw.name.trim().length < 2) errs.name = 'Give it a name.';
   if (!/^[A-Z0-9+]{2,6}$/.test(displayCode)) errs.displayCode = 'Use 2–6 letters, numbers or +, like TWN.';
   if (!(price > 0)) errs.price = 'Enter a price above 0.';
-  if (!tier && !raw.beds.trim()) errs.beds = 'Describe the beds.';
+  if (!raw.beds.trim()) errs.beds = 'Describe the beds.';
   if (Object.keys(errs).length) return fail('Check the highlighted fields.', errs);
   return act(
     'rooms.edit',

@@ -24,7 +24,14 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     sleeps: r.sleeps,
     includedGuests: r.includedGuests,
     image: data.photos[`room.${r.code}`]!,
-    variants: r.variants.map((v) => ({ code: v.code, name: v.name, price: v.price })),
+    variants: r.variants.map((v) => ({
+      code: v.code,
+      name: v.name,
+      price: v.price,
+      beds: v.beds,
+      sleeps: v.sleeps,
+      includedGuests: v.includedGuests,
+    })),
   }));
   const g = Number(one(sp.g));
   return (

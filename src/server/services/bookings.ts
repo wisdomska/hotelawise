@@ -109,8 +109,8 @@ async function variantByCode(db: AnyDb, code: string) {
       code: s.rateVariants.code,
       name: s.rateVariants.name,
       price: s.rateVariants.pricePesewas,
-      sleeps: s.roomTypes.sleeps,
-      includedGuests: s.roomTypes.includedGuests,
+      sleeps: sql<number>`coalesce(${s.rateVariants.sleeps}, ${s.roomTypes.sleeps})::int`,
+      includedGuests: sql<number>`coalesce(${s.rateVariants.includedGuests}, ${s.roomTypes.includedGuests})::int`,
     })
     .from(s.rateVariants)
     .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))

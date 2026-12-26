@@ -170,6 +170,25 @@ export default async function RoomPage({ params, searchParams }: { params: Promi
                     </li>
                   ))}
                 </ul>
+                {/* A tier's own extras (D-76), like a bigger TV in Executive Plus. */}
+                {room.variants
+                  .map((v) => ({ v, extra: v.amenities.filter((a) => !room.amenities.includes(a)) }))
+                  .filter((x) => x.extra.length > 0)
+                  .map(({ v, extra }) => (
+                    <div key={v.code} style={{ marginTop: 20 }}>
+                      <h3 style={{ ...listHead, textTransform: 'uppercase' }}>{v.name} also has</h3>
+                      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                        {extra.map((a) => (
+                          <li key={a} style={li}>
+                            <span style={{ ...badge, background: '#F6E2B3' }}>
+                              <Icon name={amenityIcon(a)} size={18} />
+                            </span>
+                            {a}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
               </div>
               <div>
                 <h2 style={listHead}>HOUSE RULES</h2>

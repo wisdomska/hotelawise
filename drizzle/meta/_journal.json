@@ -99,6 +99,13 @@
       "when": 1798305962588,
       "tag": "0013_title_case",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798306022588,
+      "tag": "0014_tier_details",
+      "breakpoints": true
     }
   ]
 }

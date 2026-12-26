@@ -35,7 +35,8 @@ export type BookRoom = {
   sleeps: number;
   includedGuests: number;
   image: SiteImageT;
-  variants: { code: VariantCode; name: string; price: number }[];
+  /** Each tier's own beds and guest limits (D-76). */
+  variants: { code: VariantCode; name: string; price: number; beds: string; sleeps: number; includedGuests: number }[];
 };
 
 export type BookFlowProps = {
@@ -107,7 +108,7 @@ export function BookFlow(p: BookFlowProps) {
   const validInitCi = init.ci && init.ci >= today ? init.ci : today;
   const [ci, setCi] = useState<IsoDate>(validInitCi);
   const [co, setCo] = useState<IsoDate>(init.co && init.co > validInitCi ? init.co : addDays(validInitCi, 2));
-  const maxGuests = Math.max(1, ...p.rooms.map((r) => r.sleeps));
+  const maxGuests = Math.max(1, ...p.rooms.flatMap((r) => r.variants.map((v) => v.sleeps)));
   const [guests, setGuests] = useState(Math.min(maxGuests, Math.max(1, init.guests ?? 2)));
   const [sel, setSel] = useState<string | null>(() => {
     const r = p.rooms.find((x) => x.code === init.room);
@@ -177,7 +178,7 @@ export function BookFlow(p: BookFlowProps) {
   const selNumbers = selVariant ? numbersOf(selVariant.code) : [];
   // Keep the guest's pick while it is still free; otherwise offer the first free room.
   const pickedNo = roomNo && selNumbers.includes(roomNo) ? roomNo : (selNumbers[0] ?? null);
-  const validSel = !!selRoom && !loading && selAvail > 0 && guests <= selRoom.sleeps && nights > 0;
+  const validSel = !!selRoom && !loading && selAvail > 0 && !!selVariant && guests <= selVariant.sleeps && nights > 0;
 
   // Live availability for the dates and the months on screen.
   const monthStart = useMemo(() => {
@@ -220,7 +221,7 @@ export function BookFlow(p: BookFlowProps) {
     () =>
       selVariant && nights
         ? quoteStay({
-            variant: { ...selVariant, includedGuests: selRoom!.includedGuests },
+            variant: selVariant,
             checkIn: ci,
             checkOut: co,
             guests,
@@ -233,7 +234,7 @@ export function BookFlow(p: BookFlowProps) {
             today,
           })
         : null,
-    [selVariant, selRoom, nights, ci, co, guests, bf, rs, p.rules, p.fees, p.depositPercent, promo, today],
+    [selVariant, nights, ci, co, guests, bf, rs, p.rules, p.fees, p.depositPercent, promo, today],
   );
   const total = q?.total ?? 0;
   const deposit = q?.deposit ?? 0;
@@ -454,7 +455,7 @@ export function BookFlow(p: BookFlowProps) {
       return;
     }
     const check = quoteStay({
-      variant: { ...selVariant, includedGuests: selRoom!.includedGuests },
+      variant: selVariant!,
       checkIn: ci,
       checkOut: co,
       guests,
@@ -481,9 +482,9 @@ export function BookFlow(p: BookFlowProps) {
   const roomOpts = p.rooms.flatMap((r) =>
     r.variants.map((v, i) => {
       const a = freeOf(v.code);
-      const tooMany = guests > r.sleeps;
+      const tooMany = guests > v.sleeps;
       // The owner doesn't show how many rooms are left (D-55): only "sold out" or "sleeps N".
-      const badge = tooMany ? `Sleeps ${r.sleeps}` : a === 0 ? 'Sold out these dates' : null;
+      const badge = tooMany ? `Sleeps ${v.sleeps}` : a === 0 ? 'Sold out these dates' : null;
       const tone = ['#EFE9E6', '#B42318'];
       return { key: `${r.code}:${i}`, room: r, variant: v, a, tooMany, badge, tone, disabled: a === 0 || tooMany };
     }),
@@ -884,7 +885,7 @@ export function BookFlow(p: BookFlowProps) {
                                 <span style={{ fontFamily: 'var(--font-serif)', fontSize: 21 }}>{o.variant.name}</span>
                               </div>
                               <span style={{ fontSize: 13, color: 'rgba(0,0,58,0.65)' }}>
-                                {o.room.beds} · up to {o.room.sleeps} guests
+                                {o.variant.beds} · up to {o.variant.sleeps} guests
                               </span>
                               {o.badge && (
                                 <span

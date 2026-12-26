@@ -39,6 +39,29 @@ describe('room types (D-66)', () => {
     expect(rows[1]).toMatchObject({ tier: true, includedGuests: 4, sleeps: 6 });
   });
 
+  it('gives a tier its own details, copied from its type and then edited on their own (D-76)', async () => {
+    await R.saveRoomType(h.db, by, {
+      code: 'FAM_PLUS',
+      name: 'Family Plus',
+      price: 50000,
+      beds: '3 beds and a sofa bed',
+      sleeps: 7,
+      includedGuests: 5,
+      bathroom: 'Two bathrooms',
+      bestFor: 'Big families',
+      amenities: ['Wi-Fi', 'Balcony'],
+    });
+    const rows = await R.roomTypeRows(h.db);
+    expect(rows.find((r) => r.code === 'FAM_PLUS')).toMatchObject({
+      beds: '3 beds and a sofa bed',
+      sleeps: 7,
+      includedGuests: 5,
+      amenities: ['Wi-Fi', 'Balcony'],
+    });
+    // The base type keeps its own.
+    expect(rows.find((r) => r.code === 'FAM')).toMatchObject({ beds: '3 beds', sleeps: 6, includedGuests: 4 });
+  });
+
   it('refuses to remove a type with rooms or tiers, then deletes or retires it', async () => {
     await R.addRoom(h.db, by, { number: '301', type: 'FAM_PLUS' });
     await expect(R.removeRoomType(h.db, by, 'FAM_PLUS')).rejects.toThrow('still has 1 room');

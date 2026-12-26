@@ -43,12 +43,13 @@ export async function roomTypeRows(db: AnyDb): Promise<RoomTypeRow[]> {
         note: s.rateVariants.note,
         price: s.rateVariants.pricePesewas,
         typeCode: s.roomTypes.code,
-        sleeps: s.roomTypes.sleeps,
-        includedGuests: s.roomTypes.includedGuests,
-        beds: s.roomTypes.beds,
-        bathroom: s.roomTypes.bathroom,
-        bestFor: s.roomTypes.bestFor,
-        amenities: s.roomTypes.amenities,
+        // A tier's own details, else its room type's (D-76).
+        sleeps: sql<number>`coalesce(${s.rateVariants.sleeps}, ${s.roomTypes.sleeps})::int`,
+        includedGuests: sql<number>`coalesce(${s.rateVariants.includedGuests}, ${s.roomTypes.includedGuests})::int`,
+        beds: sql<string>`coalesce(${s.rateVariants.beds}, ${s.roomTypes.beds})`,
+        bathroom: sql<string>`coalesce(${s.rateVariants.bathroom}, ${s.roomTypes.bathroom})`,
+        bestFor: sql<string>`coalesce(${s.rateVariants.bestFor}, ${s.roomTypes.bestFor})`,
+        amenities: sql<string[]>`coalesce(${s.rateVariants.amenities}, ${s.roomTypes.amenities})`,
         position: s.rateVariants.position,
       })
       .from(s.rateVariants)
@@ -104,13 +105,27 @@ export async function saveRoomType(
   if (!v) throw new AdminError('That room type no longer exists.');
   const [t] = await db.select().from(s.roomTypes).where(eq(s.roomTypes.id, v.typeId));
   const tier = t?.code !== input.code;
+  // A tier keeps its own details on its variant (D-76); a base variant's live on its room type.
+  const own = tier
+    ? {
+        note: input.note ?? null,
+        ...(input.beds !== undefined ? { beds: input.beds } : {}),
+        ...(input.sleeps !== undefined ? { sleeps: input.sleeps } : {}),
+        ...(input.includedGuests !== undefined
+          ? { includedGuests: Math.min(input.includedGuests, input.sleeps ?? input.includedGuests) }
+          : {}),
+        ...(input.bathroom !== undefined ? { bathroom: input.bathroom } : {}),
+        ...(input.bestFor !== undefined ? { bestFor: input.bestFor } : {}),
+        ...(input.amenities !== undefined ? { amenities: input.amenities } : {}),
+      }
+    : {};
   await db
     .update(s.rateVariants)
     .set({
       name: input.name,
       pricePesewas: input.price,
       ...(input.displayCode ? { displayCode: input.displayCode } : {}),
-      ...(tier ? { note: input.note ?? null } : {}),
+      ...own,
     })
     .where(eq(s.rateVariants.id, v.id));
   if (!tier && t) {
@@ -120,7 +135,7 @@ export async function saveRoomType(
         name: input.name,
         beds: input.beds ?? t.beds,
         sleeps: input.sleeps ?? t.sleeps,
-        includedGuests: input.includedGuests ?? t.includedGuests,
+        includedGuests: Math.min(input.includedGuests ?? t.includedGuests, input.sleeps ?? t.sleeps),
         bathroom: input.bathroom ?? t.bathroom,
         bestFor: input.bestFor ?? t.bestFor,
         amenities: input.amenities ?? t.amenities,
@@ -176,13 +191,25 @@ export async function addRoomType(db: AnyDb, by: Who, input: NewRoomType) {
   const code = await freeCode(db, input.displayCode);
   let typeId: string;
   let position = 0;
+  let own = {};
   if (input.parent) {
     const [p] = await db
-      .select({ typeId: s.rateVariants.roomTypeId })
+      .select({ typeId: s.rateVariants.roomTypeId, t: s.roomTypes })
       .from(s.rateVariants)
+      .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
       .where(and(eq(s.rateVariants.code, input.parent), eq(s.rateVariants.retired, false)));
     if (!p) throw new AdminError('Pick the room type this is a tier of.', { parent: 'Pick a room type.' });
     typeId = p.typeId;
+    // A tier has its own details, starting from its base type's for anything left blank (D-76).
+    const sleeps = input.sleeps ?? p.t.sleeps;
+    own = {
+      beds: input.beds || p.t.beds,
+      sleeps,
+      includedGuests: Math.min(sleeps, input.includedGuests ?? p.t.includedGuests),
+      bathroom: input.bathroom || p.t.bathroom,
+      bestFor: input.bestFor || p.t.bestFor,
+      amenities: input.amenities?.length ? input.amenities : p.t.amenities,
+    };
     const [m] = await db
       .select({ n: sql<number>`coalesce(max(${s.rateVariants.position}), 0)::int` })
       .from(s.rateVariants)
@@ -209,7 +236,7 @@ export async function addRoomType(db: AnyDb, by: Who, input: NewRoomType) {
   }
   const [v] = await db
     .insert(s.rateVariants)
-    .values({ roomTypeId: typeId, code, displayCode: input.displayCode, name: input.name, pricePesewas: input.price, position })
+    .values({ roomTypeId: typeId, code, displayCode: input.displayCode, name: input.name, pricePesewas: input.price, position, ...own })
     .returning({ id: s.rateVariants.id });
   await audit(db, {
     actor: by,

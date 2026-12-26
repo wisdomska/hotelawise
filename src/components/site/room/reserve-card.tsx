@@ -50,7 +50,7 @@ export function ReserveCard(p: ReserveProps) {
   const validCi = p.initial.ci && p.initial.ci >= today ? p.initial.ci : today;
   const [ci, setCi] = useState<IsoDate>(validCi);
   const [co, setCo] = useState<IsoDate>(p.initial.co && p.initial.co > validCi ? p.initial.co : addDays(validCi, 2));
-  const [guests, setGuests] = useState(Math.min(Math.max(1, p.initial.guests ?? 2), room.sleeps));
+  const [guestPick, setGuests] = useState(Math.min(Math.max(1, p.initial.guests ?? 2), room.sleeps));
   const [tier, setTier] = useState(Math.min(Math.max(0, p.initial.tier ?? 0), room.variants.length - 1));
   const [breakfast, setBreakfast] = useState(false);
   const [roomService, setRoomService] = useState(false);
@@ -60,6 +60,10 @@ export function ReserveCard(p: ReserveProps) {
   useScrollLock(drawer);
 
   const variant = room.variants[tier]!;
+  // A tier has its own guest limits (D-76).
+  const sleeps = variant.sleeps;
+  const includedGuests = variant.includedGuests;
+  const guests = Math.min(guestPick, sleeps);
   const hasTiers = room.variants.length > 1;
   const nights = Math.max(0, nightsBetween(ci, co));
   const key = `${variant.code}|${ci}|${co}`;
@@ -94,7 +98,7 @@ export function ReserveCard(p: ReserveProps) {
     ...price.lines.map((l) => ({ label: l.name.toUpperCase(), amt: `${l.amount < 0 ? '− ' : '+ '}${formatGhs(Math.abs(l.amount))}` })),
   ];
   let total = price.total;
-  const extra = Math.max(0, guests - room.includedGuests);
+  const extra = Math.max(0, guests - includedGuests);
   if (extra && nights) {
     const amount = extra * p.extraGuestPerNight * nights;
     receipt.push({ label: `EXTRA GUEST${extra > 1 ? 'S' : ''} × ${extra} × ${nights}`, amt: formatGhs(amount) });
@@ -246,7 +250,7 @@ export function ReserveCard(p: ReserveProps) {
             }}
           >
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', color: 'rgba(0,0,58,0.6)' }}>
-              GUESTS (MAX {room.sleeps})
+              GUESTS (MAX {sleeps})
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button type="button" aria-label="Fewer guests" onClick={() => setGuests((g) => Math.max(1, g - 1))} style={tapBtn}>
@@ -255,7 +259,7 @@ export function ReserveCard(p: ReserveProps) {
               <span aria-live="polite" style={{ fontFamily: 'var(--font-mono)', minWidth: 14, textAlign: 'center' }}>
                 {guests}
               </span>
-              <button type="button" aria-label="More guests" onClick={() => setGuests((g) => Math.min(room.sleeps, g + 1))} style={tapBtn}>
+              <button type="button" aria-label="More guests" onClick={() => setGuests((g) => Math.min(sleeps, g + 1))} style={tapBtn}>
                 +
               </button>
             </div>

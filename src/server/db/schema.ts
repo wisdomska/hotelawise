@@ -205,6 +205,13 @@ export const rateVariants = pgTable(
     pricePesewas: integer('price_pesewas').notNull(),
     position: smallint('position').notNull().default(0),
     retired: boolean('retired').notNull().default(false),
+    // A tier's own details (D-76). Null on a type's base variant, which uses its room type's.
+    beds: text('beds'),
+    sleeps: smallint('sleeps'),
+    includedGuests: smallint('included_guests'),
+    bathroom: text('bathroom'),
+    bestFor: text('best_for'),
+    amenities: text('amenities').array(),
     updatedAt: updatedAt(),
   },
   (t) => [check('rate_variants_price_ck', sql`${t.pricePesewas} >= 0`)],

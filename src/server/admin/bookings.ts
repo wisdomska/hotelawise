@@ -205,7 +205,7 @@ export async function deskVariants(db: AnyDb): Promise<DeskVariant[]> {
       displayCode: s.rateVariants.displayCode,
       name: s.rateVariants.name,
       price: s.rateVariants.pricePesewas,
-      sleeps: s.roomTypes.sleeps,
+      sleeps: sql<number>`coalesce(${s.rateVariants.sleeps}, ${s.roomTypes.sleeps})::int`,
     })
     .from(s.rateVariants)
     .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
@@ -223,7 +223,7 @@ export async function deskQuote(db: AnyDb, input: { variant: string; checkIn: Is
       code: s.rateVariants.code,
       name: s.rateVariants.name,
       price: s.rateVariants.pricePesewas,
-      includedGuests: s.roomTypes.includedGuests,
+      includedGuests: sql<number>`coalesce(${s.rateVariants.includedGuests}, ${s.roomTypes.includedGuests})::int`,
     })
     .from(s.rateVariants)
     .innerJoin(s.roomTypes, eq(s.roomTypes.id, s.rateVariants.roomTypeId))
@@ -690,8 +690,8 @@ export async function roomDetail(db: AnyDb, number: string, today: IsoDate) {
       variant: s.rateVariants.code,
       name: s.rateVariants.name,
       price: s.rateVariants.pricePesewas,
-      sleeps: s.roomTypes.sleeps,
-      beds: s.roomTypes.beds,
+      sleeps: sql<number>`coalesce(${s.rateVariants.sleeps}, ${s.roomTypes.sleeps})::int`,
+      beds: sql<string>`coalesce(${s.rateVariants.beds}, ${s.roomTypes.beds})`,
     })
     .from(s.rooms)
     .innerJoin(s.rateVariants, eq(s.rateVariants.id, s.rooms.rateVariantId))

@@ -17,7 +17,7 @@ import {
 import { todayInAccra, type IsoDate } from '@/lib/dates';
 import { formatGhs } from '@/lib/money';
 import { useAdmin } from '../context';
-import { AreaField, ConfirmModal, DateField, FieldGrid, Lines, ModalFrame, Note, SelectField, TextField } from '../modal';
+import { AreaField, ConfirmModal, DateField, FieldGrid, Lines, ModalFrame, SelectField, TextField } from '../modal';
 import { useAction } from '../use-action';
 
 /** "All rooms" or a room type's name, for rules and promo codes (types come from the database, D-66). */
@@ -53,13 +53,12 @@ export type RoomTypeSpec = {
   tier: boolean;
   /** The name of the variant a tier borrows its details from. */
   parent?: string;
-  sharedWith?: string;
 };
 
 export function RoomTypeModal({ t, focus }: { t: RoomTypeSpec; focus?: string }) {
   const { closeModal } = useAdmin();
-  // The price and amenities are on the second step (tiers have one step).
-  const [step, setStep] = useState(!t.tier && focus === 'Price per night' ? 1 : 0);
+  // Every room type, tiers included, has the same two steps (D-76). Price and amenities are on the second.
+  const [step, setStep] = useState(focus === 'Price per night' || focus === 'Amenities' ? 1 : 0);
   const { f, set, run, busy, errors, setErrors } = useForm({
     name: t.name,
     displayCode: t.displayCode,
@@ -74,42 +73,12 @@ export function RoomTypeModal({ t, focus }: { t: RoomTypeSpec; focus?: string })
   });
   const save = () => run(() => saveRoomTypeAction({ code: t.code, tier: t.tier, ...f }));
   const priceErr = Math.round(Number(f.price)) > 0 ? '' : 'Enter a price above 0.';
-  if (t.tier)
-    return (
-      <ModalFrame
-        title={`Edit ${t.name}`}
-        sub={`A bigger tier of the ${t.parent ?? 'Executive'} room. Beds, amenities and photos come from ${t.parent ?? 'Executive'}.`}
-        confirm="Save"
-        busy={busy}
-        focus={focus}
-        onConfirm={() => {
-          const err: Record<string, string> = {};
-          if (f.name.trim().length < 2) err.name = 'Give it a name.';
-          if (priceErr) err.price = priceErr;
-          if (Object.keys(err).length) return setErrors(err);
-          void save();
-        }}
-      >
-        <FieldGrid>
-          <TextField label="Name" value={f.name} onChange={set('name')} err={errors.name} />
-          <TextField
-            label="Short code"
-            value={f.displayCode}
-            onChange={set('displayCode')}
-            placeholder="e.g. STD+"
-            err={errors.displayCode}
-          />
-          <TextField label="Short line under the name" value={f.note} onChange={set('note')} />
-          <TextField label="Price per night (GHS)" value={f.price} onChange={set('price')} numeric err={errors.price} />
-        </FieldGrid>
-      </ModalFrame>
-    );
   return (
     <ModalFrame
       title={`Edit ${t.name} room`}
       sub={
-        t.sharedWith
-          ? `${t.sharedWith} shares these details. Photos are in Content › Photos.`
+        t.tier
+          ? `A tier of the ${t.parent ?? 'base'} room, with its own details. Photos come from ${t.parent ?? 'the base room'}.`
           : 'Changes show on the website and checkout straight away. Photos are in Content › Photos.'
       }
       steps={{ labels: ['Details', 'Amenities & price'], idx: step, go: setStep }}
@@ -144,6 +113,7 @@ export function RoomTypeModal({ t, focus }: { t: RoomTypeSpec; focus?: string })
             placeholder="e.g. TWN"
             err={errors.displayCode}
           />
+          {t.tier && <TextField label="Short line under the name" value={f.note} onChange={set('note')} wide />}
           <TextField label="Beds" value={f.beds} onChange={set('beds')} placeholder="e.g. 1 queen bed" err={errors.beds} />
           <SelectField
             label="Sleeps (most guests)"
@@ -562,7 +532,22 @@ export function ChangeRoomTypeModal({ number, current }: { number: string; curre
 }
 
 /** A new room type with its own details, or a tier of an existing one (D-66). */
-export function AddRoomTypeModal({ types }: { types: { code: string; name: string; tier: boolean }[] }) {
+type TypeDetails = {
+  code: string;
+  name: string;
+  tier: boolean;
+  beds?: string;
+  sleeps?: number;
+  includedGuests?: number;
+  bathroom?: string;
+  bestFor?: string;
+  amenities?: string[];
+};
+
+/** Same two steps as editing a room type (D-76). Picking "a tier of" fills its details from that type, to change. */
+export function AddRoomTypeModal({ types }: { types: TypeDetails[] }) {
+  const { closeModal } = useAdmin();
+  const [step, setStep] = useState(0);
   const { f, set, run, busy, errors, setErrors } = useForm({
     parent: '',
     name: '',
@@ -576,70 +561,106 @@ export function AddRoomTypeModal({ types }: { types: { code: string; name: strin
     amenities: '',
   });
   const tier = !!f.parent;
+  const pickKind = (v: string) => {
+    set('parent')(v);
+    const p = types.find((x) => x.code === v);
+    if (!p) return;
+    set('beds')(p.beds ?? '');
+    set('sleeps')(String(p.sleeps ?? 2));
+    set('includedGuests')(String(p.includedGuests ?? 2));
+    set('bathroom')(p.bathroom ?? '');
+    set('bestFor')(p.bestFor ?? '');
+    set('amenities')((p.amenities ?? []).join('\n'));
+  };
   return (
     <ModalFrame
       title="Add a room type"
       sub="It shows on the website once you add rooms to it. Photos are in Content › Photos."
-      confirm="Add room type"
+      steps={{ labels: ['Details', 'Amenities & price'], idx: step, go: setStep }}
+      confirm={step === 0 ? 'Continue' : 'Add room type'}
       busy={busy}
+      secondary={step > 0 ? { label: 'Back', on: () => setStep(0) } : { label: 'Cancel', on: closeModal }}
       onConfirm={() => {
         const err: Record<string, string> = {};
-        if (f.name.trim().length < 2) err.name = 'Give it a name.';
-        if (!/^[A-Za-z0-9+]{2,6}$/.test(f.displayCode.trim())) err.displayCode = 'Use 2–6 letters, numbers or +, like TWN.';
+        if (step === 0) {
+          if (f.name.trim().length < 2) err.name = 'Give it a name.';
+          if (!/^[A-Za-z0-9+]{2,6}$/.test(f.displayCode.trim())) err.displayCode = 'Use 2–6 letters, numbers or +, like TWN.';
+          if (!f.beds.trim()) err.beds = 'Describe the beds.';
+          if (!f.bathroom.trim()) err.bathroom = 'Describe the bathroom.';
+          if (Object.keys(err).length) return setErrors(err);
+          return setStep(1);
+        }
+        if (!f.amenities.split('\n').some((x) => x.trim())) err.amenities = 'Add at least one amenity.';
         if (!(Number(f.price) > 0)) err.price = 'Enter a price above 0.';
-        if (!tier && !f.beds.trim()) err.beds = 'Describe the beds.';
         if (Object.keys(err).length) return setErrors(err);
-        void run(() => addRoomTypeAction(f));
+        void run(() => addRoomTypeAction(f)).then((r) => {
+          if (r && !r.ok && r.fields && ['name', 'displayCode', 'beds', 'bathroom'].some((k) => r.fields![k])) setStep(0);
+        });
       }}
     >
-      <FieldGrid>
-        <SelectField
-          label="Kind"
-          value={f.parent}
-          onChange={set('parent')}
-          options={[
-            { value: '', label: 'A new room type' },
-            ...types.filter((t) => !t.tier).map((t) => ({ value: t.code, label: `A tier of ${t.name}` })),
-          ]}
-          wide
-        />
-        <TextField
-          label="Name"
-          value={f.name}
-          onChange={set('name')}
-          placeholder={tier ? 'e.g. Standard Plus' : 'e.g. Family'}
-          err={errors.name}
-        />
-        <TextField
-          label="Short code"
-          value={f.displayCode}
-          onChange={set('displayCode')}
-          placeholder={tier ? 'e.g. STD+' : 'e.g. FAM'}
-          err={errors.displayCode}
-        />
-        <TextField label="Price per night (GHS)" value={f.price} onChange={set('price')} numeric err={errors.price} />
-        {!tier && (
-          <>
-            <TextField label="Beds" value={f.beds} onChange={set('beds')} placeholder="e.g. 2 double beds" err={errors.beds} />
-            <SelectField
-              label="Sleeps (most guests)"
-              value={f.sleeps}
-              onChange={set('sleeps')}
-              options={['1', '2', '3', '4', '5', '6', '7', '8']}
-            />
-            <SelectField
-              label="Price covers (guests)"
-              value={f.includedGuests}
-              onChange={set('includedGuests')}
-              options={['1', '2', '3', '4', '5', '6', '7', '8']}
-            />
-            <TextField label="Bathroom" value={f.bathroom} onChange={set('bathroom')} placeholder="e.g. Private bathroom" />
-            <TextField label="Best for" value={f.bestFor} onChange={set('bestFor')} placeholder="e.g. Families" />
-            <AreaField label="Amenities (one per line)" value={f.amenities} onChange={set('amenities')} rows={4} wide />
-          </>
-        )}
-      </FieldGrid>
-      {tier && <Note>A tier shares its room type’s beds, amenities, photos and guest limits, with its own name and price.</Note>}
+      {step === 0 ? (
+        <FieldGrid>
+          <SelectField
+            label="Kind"
+            value={f.parent}
+            onChange={pickKind}
+            options={[
+              { value: '', label: 'A new room type' },
+              ...types.filter((t) => !t.tier).map((t) => ({ value: t.code, label: `A tier of ${t.name}` })),
+            ]}
+            wide
+          />
+          <TextField
+            label="Name"
+            value={f.name}
+            onChange={set('name')}
+            placeholder={tier ? 'e.g. Standard Plus' : 'e.g. Family'}
+            err={errors.name}
+          />
+          <TextField
+            label="Short code"
+            value={f.displayCode}
+            onChange={set('displayCode')}
+            placeholder={tier ? 'e.g. STD+' : 'e.g. FAM'}
+            err={errors.displayCode}
+          />
+          <TextField label="Beds" value={f.beds} onChange={set('beds')} placeholder="e.g. 2 double beds" err={errors.beds} />
+          <SelectField
+            label="Sleeps (most guests)"
+            value={f.sleeps}
+            onChange={set('sleeps')}
+            options={['1', '2', '3', '4', '5', '6', '7', '8']}
+          />
+          <SelectField
+            label="Price covers (guests)"
+            value={f.includedGuests}
+            onChange={set('includedGuests')}
+            options={['1', '2', '3', '4', '5', '6', '7', '8']}
+          />
+          <TextField
+            label="Bathroom"
+            value={f.bathroom}
+            onChange={set('bathroom')}
+            placeholder="e.g. Private shower room"
+            err={errors.bathroom}
+          />
+          <TextField label="Best for" value={f.bestFor} onChange={set('bestFor')} placeholder="e.g. Families" wide />
+        </FieldGrid>
+      ) : (
+        <FieldGrid>
+          <AreaField
+            label="Amenities"
+            value={f.amenities}
+            onChange={set('amenities')}
+            placeholder={'Air-conditioning\nWi-Fi\nFlat-screen TV'}
+            hint="One per line. Shown on the room page."
+            err={errors.amenities}
+            rows={6}
+            wide
+          />
+          <TextField label="Price per night (GHS)" value={f.price} onChange={set('price')} numeric err={errors.price} />
+        </FieldGrid>
+      )}
     </ModalFrame>
   );
 }

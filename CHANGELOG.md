@@ -6,6 +6,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Admin: Standard Plus, Executive Plus and new tiers have their own beds, guests, bathroom and amenities, edited and added in the same two-step form as every room type (D-76).
 - A slim, rounded scrollbar in the brand navy across the site and admin (D-73).
 - The check-in and check-out time pickers use the site's own styled dropdown, like every other dropdown (D-73).
 - Admin: Add a room picks from rooms already in the system (removed ones to bring back, or one to move from another type), or creates a new room (D-72).

@@ -84,7 +84,6 @@ export function RoomsView(p: Props) {
   const typeSpec = (t: RoomTypeRow) => ({
     ...t,
     parent: t.tier ? parentOf(t)?.name : undefined,
-    sharedWith: t.tier ? undefined : p.types.find((x) => x.tier && x.code.startsWith(t.code))?.name,
   });
 
   let actions: Action[] = [];
