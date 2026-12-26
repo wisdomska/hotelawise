@@ -10,12 +10,6 @@ export function priceLabel(room: SiteRoom): string {
   return room.variants.map((v) => formatGhs(v.price, { prefix: false })).join(' / ');
 }
 
-function roomRange(numbers: string[]): string {
-  if (!numbers.length) return '';
-  const sorted = [...numbers].sort();
-  return sorted.length === 1 ? sorted[0]! : `${sorted[0]}-${sorted[sorted.length - 1]}`;
-}
-
 // Only "Sold out tonight" is shown: the owner doesn't show how many rooms are left (D-55).
 export function leftLabel(left: number | undefined): string | null {
   return left === 0 ? 'Sold out tonight' : null;
@@ -89,7 +83,7 @@ export function KeyCard({
           <span
             style={{
               width: 58,
-              padding: '10px 0 12px',
+              padding: '10px 0 14px',
               borderRadius: '8px 8px 14px 14px',
               background: '#F5F2EA',
               color: '#000063',
@@ -110,10 +104,6 @@ export function KeyCard({
               }}
             />
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 500, letterSpacing: '0.04em' }}>{room.code}</span>
-            <span style={{ width: 24, height: 1, background: 'rgba(0,0,99,0.25)' }} />
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.06em', opacity: 0.7 }}>
-              {roomRange(room.roomNumbers)}
-            </span>
           </span>
         </div>
         {label && (
